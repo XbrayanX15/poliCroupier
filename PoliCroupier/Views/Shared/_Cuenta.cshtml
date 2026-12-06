@@ -1,0 +1,59 @@
+@{
+    Layout = "_Mercado";
+    var personal = PoliCroupier.Servicios.CompatibilidadRoles.EsPersonal(User);
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/menu-cuenta.css" asp-append-version="true">
+    @await RenderSectionAsync("Estilos", required: false)
+}
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }
+<div class="pc-area-cuenta">
+    <details class="pc-menu-adaptable" open>
+    <summary>Menú de mi cuenta</summary>
+    <nav class="pc-menu-personal" aria-label="Actividad personal">
+        <span class="pc-menu-titulo">Mi cuenta</span>
+        <div class="pc-menu-grupo" role="group" aria-label="Cuenta"><span>Cuenta</span>
+        @if (!personal)
+        {
+            <a asp-controller="Mercado" asp-action="Actividad"><partial name="_IconoCuenta" model='"actividad"' />Mi actividad</a>
+        }
+        <a asp-controller="Reputacion" asp-action="Perfil"><partial name="_IconoCuenta" model='"perfil"' />Perfil y reputación</a>
+        @if (!personal && !(User.IsInRole("Comprador") && User.IsInRole("Vendedor")))
+        {
+            <a asp-controller="Reputacion" asp-action="Perfil" asp-fragment="configuracion-comercial"><partial name="_IconoCuenta" model='"ajustes"' />Configuración comercial</a>
+        }
+        </div>
+        @if (User.IsInRole("Comprador") || User.IsInRole("Vendedor"))
+        {
+            <div class="pc-menu-grupo" role="group" aria-label="Actividad comercial"><span>Actividad comercial</span>
+        @if (User.IsInRole("Comprador"))
+        {
+            <a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="1" asp-route-papel="compra"><partial name="_IconoCuenta" model='"bolsa"' />Mis compras</a>
+            <a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="3"><partial name="_IconoCuenta" model='"trofeo"' />Mis apuestas</a>
+        }
+        @if (User.IsInRole("Vendedor"))
+        {
+            <a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-papel="venta"><partial name="_IconoCuenta" model='"etiqueta"' />Mis ventas</a>
+            <a asp-controller="Mercado" asp-action="Actividad" asp-fragment="actividad-ventas"><partial name="_IconoCuenta" model='"caja"' />Mis publicaciones</a>
+            <a asp-controller="RevisionComercial" asp-action="Indice"><partial name="_IconoCuenta" model='"revision"' />Revisión comercial</a>
+        }
+        @if (User.IsInRole("Comprador") || User.IsInRole("Vendedor"))
+        {
+            <a asp-controller="Mercado" asp-action="Actividad" asp-fragment="actividad-pujas"><partial name="_IconoCuenta" model='"mazo"' />Subastas y pujas</a>
+        }
+            </div>
+        }
+        <div class="pc-menu-grupo" role="group" aria-label="Moderación"><span>Moderación</span>
+        <a asp-controller="Reportes" asp-action="Indice"><partial name="_IconoCuenta" model='"bandera"' />Mis reportes</a>
+        <a asp-controller="Reportes" asp-action="SolicitudesModeracion"><partial name="_IconoCuenta" model='"dialogo"' />Solicitudes de moderación</a>
+        <a asp-controller="Controversias" asp-action="Indice"><partial name="_IconoCuenta" model='"dialogo"' />Mis controversias</a>
+        <a asp-controller="Sanciones" asp-action="Indice"><partial name="_IconoCuenta" model='"escudo"' />Mis sanciones</a>
+        </div>
+        <div class="pc-menu-grupo" role="group" aria-label="Seguridad"><span>Seguridad</span>
+        <a asp-controller="Identidad" asp-action="Indice"><partial name="_IconoCuenta" model='"identidad"' />Verificación de identidad</a>
+        <a asp-controller="Dispositivos" asp-action="Indice"><partial name="_IconoCuenta" model='"seguridad"' />Seguridad y dispositivos</a>
+        </div>
+    </nav>
+    </details>
+    <div class="pc-cuenta-contenido">@RenderBody()</div>
+</div>

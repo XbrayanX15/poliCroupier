@@ -1,0 +1,8 @@
+﻿@model bool
+<aside class="pc-arte-acceso @(Model ? "pc-arte-registro" : "")">
+    <img src="~/img/teal-camara.jpg" alt="" asp-append-version="true">
+    <div>
+        <partial name="_Marca" />
+        @if (Model) { <h2>Únete a la comunidad</h2><p>Participa en subastas y explora eventos sin dinero real.</p> } else { <p>Subastas, artículos y apuestas simuladas.</p> }
+    </div>
+</aside>

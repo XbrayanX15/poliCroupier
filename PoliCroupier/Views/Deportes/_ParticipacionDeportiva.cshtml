@@ -1,0 +1,30 @@
+﻿@model PoliCroupier.Controladores.FichaDeportiva
+        @if (User.Identity?.IsAuthenticated != true && Model.Evento.Resultado is null && DateTime.UtcNow < Model.Evento.CierraEn)
+        {
+            <a class="boton-primario ui-boton" asp-controller="Acceso" asp-action="Inicio"
+               asp-route-returnUrl="@Url.Action("Detalle", new { id = Model.Evento.EventoDeportivoId })">Inicia sesión para pronosticar</a>
+        }
+        @if (User.IsInRole("Comprador") && ViewData["Verificado"] is false)
+        { <partial name="_AvisoIdentidadComercial" /> }
+        @if (Model.Propio is { } propio)
+        {
+            <p>Tu pronóstico: @Model.Opciones.Single(o => o.NumeroOpcion == propio.NumeroOpcion).Etiqueta · @((propio.ImporteFicticio / 1000m).ToString("0.#####")) fichas ficticias.</p>
+            @if (Model.Evento.Resultado is not null) { <p>@(propio.NumeroOpcion == Model.Evento.Resultado ? "Acertado" : "No acertado")</p> }
+            <p><a asp-controller="Operaciones" asp-action="Detalle" asp-route-id="@propio.OperacionId">Consultar mi operación</a></p>
+        }
+        else if (Model.PuedePronosticar)
+        {
+            <form class="mercado-formulario apuestas-formulario" asp-action="Pronosticar" asp-route-id="@Model.Evento.EventoDeportivoId" method="post">
+                <fieldset>
+                    <legend>Selecciona un resultado</legend>
+                    <div class="apuestas-opciones">
+                        @foreach (var o in Model.Opciones)
+                        {
+                            <label><input type="radio" name="opcion" value="@o.NumeroOpcion" checked="@(o == Model.Opciones.First())" required> @o.Etiqueta · @o.Cuota.ToString("N2")</label>
+                        }
+                    </div>
+                </fieldset>
+                <label>Fichas ficticias (1 ficha = 1,000 pesos de demostración) <input name="importe" type="number" step=".01" min=".01" required></label>
+                <button class="boton-primario">Confirmar participación</button>
+            </form>
+        }

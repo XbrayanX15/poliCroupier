@@ -1,0 +1,61 @@
+﻿:root {
+    --pc-guinda: var(--color-principal);
+    --pc-texto: var(--color-titulo);
+    --pc-borde: var(--color-borde);
+    --pc-seleccion: var(--color-superficie);
+}
+.marca {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    justify-items: initial;
+    color: var(--pc-texto);
+    white-space: nowrap;
+}
+.marca-emblema { width: 1.85rem; height: 1.45rem; flex: none; }
+.marca .marca-nombre { font: 750 1.22rem/1 var(--contenido); letter-spacing: -.035em; }
+.acceso .marca-nombre { font-size: 1.55rem; }
+.acceso .marca-emblema { width: 2.1rem; height: 1.65rem; }
+.mercado-cabecera, .panel-cabecera {
+    color: var(--pc-texto);
+    background: #fff;
+    border-bottom: 1px solid var(--pc-borde);
+    min-height: 3.7rem;
+}
+.mercado-cabecera { gap: clamp(.65rem, 2vw, 1.7rem); }
+.mercado-cabecera nav { gap: clamp(.6rem, 2vw, 1.6rem); }
+.mercado-cabecera nav a { color: var(--pc-texto); font-size: .89rem; font-weight: 550; }
+.mercado-cabecera nav a:is(:hover,[aria-current]) { color: var(--pc-guinda); border-color: var(--pc-guinda); }
+:is(.mercado-cabecera,.panel-cabecera,.panel-menu) :focus-visible { outline-color: var(--pc-guinda); }
+.pc-cuenta { position: relative; display: flex; align-items: center; gap: .6rem; color: var(--pc-texto); }
+.pc-cuenta > a, .pc-cuenta summary {
+    display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+    background: transparent; color: var(--pc-texto); border-radius: .35rem; cursor: pointer; list-style: none;
+}
+.pc-cuenta summary::-webkit-details-marker { display: none; }
+.pc-cuenta > a:hover, .pc-cuenta summary:hover, .pc-cuenta details[open] summary { background: var(--pc-seleccion); color: var(--pc-guinda); }
+.pc-cuenta svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pc-cuenta .mercado-desplegable {
+    position: absolute; right: 0; top: calc(100% + .4rem); z-index: 10; display: grid; gap: .1rem;
+    width: min(15rem, 87vw); padding: .35rem; color: var(--pc-texto); background: #fff;
+    border: 1px solid var(--pc-borde); border-radius: .45rem; box-shadow: 0 .25rem .65rem #19171a10;
+}
+.pc-cuenta .mercado-desplegable :is(a,button) {
+    display: block; width: 100%; padding: .5rem .65rem; border: 0; border-radius: .28rem;
+    background: transparent; color: var(--pc-texto); text-decoration: none; text-align: left; font: 500 .87rem var(--contenido);
+}
+.pc-cuenta .mercado-desplegable :is(a,button):hover, .pc-cuenta .mercado-desplegable a[aria-current] { background: var(--pc-seleccion); color: var(--pc-guinda); }
+.panel-menu { background: #fff; color: var(--pc-texto); border-right: 1px solid var(--pc-borde); }
+.panel-menu > a, .panel-menu details > :is(summary,a) {
+    background: transparent; color: var(--pc-texto); padding: .55rem .7rem; border-radius: .35rem;
+    text-decoration: none; font-size: .86rem;
+}
+.panel-menu > a:is(:hover,[aria-current]), .panel-menu details > :is(summary,a):hover {
+    background: var(--pc-seleccion); color: var(--pc-guinda); text-decoration: none;
+}
+@media (max-width: 760px) {
+    .mercado-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: .5rem .85rem; }
+    .mercado-cabecera nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: .4rem 1rem; }
+    .mercado-cabecera .pc-cuenta { grid-column: 2; grid-row: 1; }
+    .panel-menu { border-right: 0; border-bottom: 1px solid var(--pc-borde); }
+}

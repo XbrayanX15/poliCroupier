@@ -1,0 +1,101 @@
+﻿@model PoliCroupier.Controladores.ActividadPersonal
+@using PoliCroupier.Presentacion
+@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = "Mi actividad";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+}
+<section class="mercado-seccion actividad">
+    <header class="actividad-encabezado">
+        <div>
+            <h1>Mi actividad</h1>
+            <p>Consulta tus operaciones, pujas y el seguimiento de tus casos.</p>
+        </div>
+        <a class="ui-secundario" asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal">Ver historial completo <span aria-hidden="true">→</span></a>
+    </header>
+
+    <div class="actividad-columns">
+        <div class="actividad-principal">
+            <section class="actividad-bloque" aria-labelledby="actividades-comerciales">
+                <h2 id="actividades-comerciales">Operaciones</h2>
+                <div class="actividad-totales">
+                    <a class="actividad-acceso" asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="1"><span>Compras y ventas</span><strong>@Model.Operaciones.GetValueOrDefault((byte)1)</strong></a>
+                    <a class="actividad-acceso" asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="2"><span>Adjudicaciones</span><strong>@Model.Operaciones.GetValueOrDefault((byte)2)</strong></a>
+                    <a class="actividad-acceso" asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="3"><span>Mis apuestas</span><strong>@Model.Operaciones.GetValueOrDefault((byte)3)</strong></a>
+                </div>
+                @if (Model.Operaciones.Count == 0)
+                {
+                    <p class="actividad-nota">Tus compras, ventas, adjudicaciones y apuestas aparecerán aquí cuando registres una operación.</p>
+                }
+            </section>
+
+            <section class="actividad-bloque" aria-labelledby="actividad-pujas">
+                <div class="actividad-fila"><h2 id="actividad-pujas">Mis pujas</h2>
+                    @if (Model.Pujas.Count > 0) { <a class="ui-secundario" asp-action="Catalogo" asp-route-modalidad="2">Explorar subastas</a> }
+                </div>
+                @if (Model.Pujas.Count == 0)
+                {
+                    <partial name="_EstadoVacio" model='new EstadoVacio("◇", "Todavía no tienes pujas", "Cuando participes en una subasta, podrás consultar aquí el importe, la fecha y el estado.", "Mercado", "Catalogo", "Explorar subastas", 2)' />
+                }
+                else
+                {
+                    <ul class="actividad-lista">
+                        @foreach (var puja in Model.Pujas)
+                        {
+                            var fecha = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(puja.Fecha, DateTimeKind.Utc), zona);
+                            <li>
+                                <div><strong>@puja.Titulo</strong><span>@fecha.ToString("d MMM · HH:mm", cultura) · Ciudad de México</span></div>
+                                <div><strong>@puja.Importe.ToString("C", cultura)</strong><span class="ui-etiqueta @(puja.Estado == 2 ? "ui-etiqueta--aprobada" : puja.Estado == 4 ? "ui-etiqueta--rechazada" : "ui-etiqueta--pendiente")">@(puja.Estado switch { 1 => "Abierta", 2 => "Adjudicada", 3 => "Sin pujas", _ => "Cancelada" })</span></div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+
+            @if (User.IsInRole("Vendedor"))
+            {
+                <section class="actividad-bloque" aria-labelledby="actividad-ventas">
+                    <div class="actividad-fila">
+                        <h2 id="actividad-ventas">Mis publicaciones</h2>
+                        <div class="ui-acciones">
+                            <a class="ui-secundario" asp-controller="RevisionComercial" asp-action="Indice">Consultar revisiones</a>
+                            @if (Model.Articulos.Count > 0) { <a class="boton-primario ui-boton" asp-action="Publicar">Publicar artículo</a> }
+                        </div>
+                    </div>
+                    @if (Model.Articulos.Count == 0)
+                    {
+                        <partial name="_EstadoVacio" model='new EstadoVacio("▣", "Aún no tienes publicaciones", "Crea un artículo para venta directa o subasta y consulta desde aquí su avance.", "Mercado", "Publicar", "Publicar artículo")' />
+                    }
+                    else
+                    {
+                        <div class="mercado-cuadricula">
+                            @foreach (var ficha in Model.Articulos)
+                            {
+                                if (ficha.Articulo.RevisionRequerida)
+                                {
+                                    <article class="mercado-tarjeta mercado-cuerpo">
+                                        <span class="ui-etiqueta ui-etiqueta--pendiente">Revisión comercial</span>
+                                        <h3>@ficha.Articulo.Publicacion.Titulo</h3>
+                                        <a class="ui-secundario" asp-controller="RevisionComercial" asp-action="Indice">Consultar estado</a>
+                                    </article>
+                                }
+                                else if (ficha.Articulo.Publicacion.EstadoVisibilidad == 1)
+                                { <partial name="_TarjetaArticulo" model="ficha" /> }
+                                else
+                                { <article class="mercado-tarjeta mercado-cuerpo"><span class="ui-etiqueta ui-etiqueta--rechazada">Ocultada</span><h3>@ficha.Articulo.Publicacion.Titulo</h3><p>Esta publicación ya no se muestra en el catálogo.</p></article> }
+                            }
+                        </div>
+                    }
+                </section>
+            }
+        </div>
+
+        <aside class="actividad-seguimiento actividad-bloque" aria-labelledby="actividad-seguimiento">
+            <h2 id="actividad-seguimiento">Seguimiento</h2>
+            <a class="actividad-acceso" asp-controller="Reportes" asp-action="Indice"><span>Mis reportes<small>Consulta su estado y respuestas.</small></span><strong>@Model.Reportes</strong></a>
+            <a class="actividad-acceso" asp-controller="Controversias" asp-action="Indice"><span>Mis controversias<small>Revisa solicitudes y resoluciones.</small></span><strong>@Model.Controversias</strong></a>
+            <a class="actividad-acceso" asp-controller="Sanciones" asp-action="Indice"><span>Mis sanciones<small>Consulta medidas y vigencia.</small></span><strong>@Model.Sanciones</strong></a>
+        </aside>
+    </div>
+</section>

@@ -1,0 +1,13 @@
+﻿@{ Layout = "_Panel"; ViewData["Title"] = "Programar evento"; }
+<partial name="_EncabezadoAdministrativo" model='("Programar encuentro", "Registra los participantes, el horario y las cuotas simuladas.", "trofeo")' />
+<form class="panel-formulario" asp-action="Nuevo" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <label>Deporte <select name="deporte"><option value="1">Fútbol</option><option value="2">Básquetbol</option><option value="3">Tenis</option></select></label>
+    <label>Local o primer participante <input name="local" required maxlength="100"></label>
+    <label>Visitante o segundo participante <input name="visitante" required maxlength="100"></label>
+    <label>Fecha y hora UTC <input type="datetime-local" name="comienzaUtc" required></label>
+    <label>Cuota local <input name="cuotaLocal" type="number" min="1" step=".01" required></label>
+    <label>Cuota visitante <input name="cuotaVisitante" type="number" min="1" step=".01" required></label>
+    <label>Cuota empate, solo fútbol <input name="cuotaEmpate" type="number" min="1" step=".01"></label>
+    <button class="boton-primario">Programar encuentro</button>
+</form>

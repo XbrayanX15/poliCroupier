@@ -1,0 +1,46 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.PublicacionSimulada>
+@{ Layout = "_Panel"; ViewData["Title"] = "Publicaciones"; var autores = (IReadOnlyDictionary<string, string>)ViewData["Autores"]!; var fichas = (IReadOnlyDictionary<int, PoliCroupier.Controladores.FichaArticulo>)ViewData["FichasAdministrativas"]!; }
+<partial name="_EncabezadoAdministrativo" model='("Publicaciones simuladas", "Consulta publicaciones y accede a las acciones de gestión disponibles.", "caja")' />
+@if (User.IsInRole("Administrador")) { <p><a class="ui-secundario" asp-action="Nueva">Registrar publicación</a></p> }
+<form class="panel-filtros" method="get">
+    <label>Título <input name="buscar" value="@ViewData["Buscar"]" maxlength="150"></label>
+    <button class="boton-panel">Filtrar</button>
+</form>
+@if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("▣", "No hay publicaciones visibles", "Cambia el filtro para buscar por otro título.", "Publicaciones", "Indice", "Ver todas")' /> }
+<div class="admin-tarjetas admin-publicaciones">
+@foreach (var publicacion in Model)
+{
+    var ficha = fichas.GetValueOrDefault(publicacion.PublicacionId);
+    <article class="panel-bloque">
+        @if (ficha is not null)
+        {
+            <div class="admin-foto">
+                <partial name="_FotoArticulo" model='(ficha.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = ficha.Articulo.ArticuloId }), publicacion.Titulo)' />
+            </div>
+        }
+        <div>
+            <span class="admin-chip admin-positivo">Visible</span>
+            <h2>@publicacion.Titulo</h2>
+            <p>@publicacion.Descripcion</p>
+            <dl class="admin-datos">
+                <div><dt>Autor</dt><dd>@autores.GetValueOrDefault(publicacion.AutorUsuarioId)</dd></div>
+                @if (ficha is not null)
+                {
+                    <div><dt>Categoría</dt><dd>@ficha.Articulo.Categoria.Nombre</dd></div>
+                    <div><dt>Modalidad</dt><dd>@(ficha.Subasta is null ? "Venta directa" : "Subasta")</dd></div>
+                    @if ((ficha.PujaActual ?? ficha.Subasta?.PrecioInicial ?? ficha.Articulo.Precio) is decimal precio)
+                    { <div><dt>Importe simulado</dt><dd>@precio.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("es-MX")) MXN</dd></div> }
+                }
+            </dl>
+            <div class="ui-acciones">
+                <a class="ui-secundario" asp-controller="Reputacion" asp-action="Perfil" asp-route-id="@publicacion.AutorUsuarioId">Ver perfil del autor</a>
+                <a class="ui-secundario" asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="publicacion:2" asp-route-referencia="@publicacion.PublicacionId">Reportar</a>
+            </div>
+        </div>
+    </article>
+}
+</div>
+@if (ViewData["Siguiente"] is int siguiente)
+{
+    <a class="ui-pagina" asp-route-antesDe="@siguiente" asp-route-buscar="@ViewData["Buscar"]">Página siguiente</a>
+}

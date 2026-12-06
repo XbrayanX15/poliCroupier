@@ -1,0 +1,133 @@
+﻿@using PoliCroupier.Controladores
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Presentar reporte";
+    var elemento = ViewData["Elemento"] as DestinoParaReporte;
+    var motivos = ViewData["Motivos"] as IReadOnlyList<MotivoParaReporte> ?? [];
+    var iniciales = elemento?.Tipo == "usuario"
+        ? string.Concat(elemento.Titulo.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2)
+            .Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant()
+        : null;
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/presentar-reporte.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/presentar-reporte.js" asp-append-version="true" defer></script>
+}
+<section class="presentar-reporte">
+    <header class="rep-banner">
+        <h1>Presentar reporte</h1>
+        <p>Notifica contenido o comportamiento que incumpla las políticas de la plataforma.</p>
+        <img src="~/img/reporte-aviso.svg" alt="" asp-append-version="true">
+    </header>
+
+    <div class="rep-columnas">
+        <aside class="rep-lateral">
+            <section class="rep-tarjeta rep-destino" aria-labelledby="rep-destino">
+                <h2 id="rep-destino"><partial name="_IconoCuenta" model='"caja"' /> Elemento reportado</h2>
+                @Html.ValidationMessage("objeto", null, new { @class = "rep-error", role = "alert" })
+                @if (elemento is null)
+                {
+                    <p>Abre el elemento que quieras reportar y usa su opción de reporte.</p>
+                    <ul class="rep-origenes">
+                        <li><a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="1">Buscar una publicación</a></li>
+                        <li><a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="2">Explorar subastas</a></li>
+                        <li><a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal">Elegir una de mis operaciones</a></li>
+                    </ul>
+                    <p>Para reportar una cuenta, calificación o reseña, abre el perfil correspondiente. Puedes acceder al perfil del vendedor desde el detalle de su artículo.</p>
+                }
+                else
+                {
+                    <div class="rep-ficha">
+                        @if (elemento.Articulo is { } ficha)
+                        {
+                            <div class="rep-foto">
+                                <partial name="_FotoArticulo" model='(ficha.Articulo.Imagen, Url.Action("Imagen","Mercado",new { id = ficha.Articulo.ArticuloId }), elemento.Titulo)' />
+                            </div>
+                        }
+                        else if (iniciales is not null)
+                        {
+                            <span class="rep-avatar" aria-hidden="true">@iniciales</span>
+                        }
+                        else
+                        {
+                            <span class="rep-avatar" aria-hidden="true"><partial name="_IconoCuenta" model='(elemento.Tipo == "operacion" ? "actividad" : elemento.Tipo == "resena" ? "dialogo" : "caja")' /></span>
+                        }
+                        <div>
+                            <h3>@elemento.Titulo</h3>
+                            @if (elemento.Detalle is not null) { <p>@elemento.Detalle</p> }
+                            @if (elemento.Etiqueta is not null) { <span class="rep-etiqueta">@elemento.Etiqueta</span> }
+                        </div>
+                    </div>
+                    <a class="rep-cambiar" asp-action="Nuevo">Seleccionar otro elemento</a>
+                }
+            </section>
+
+            <section class="rep-tarjeta rep-proceso" aria-labelledby="rep-proceso">
+                <h2 id="rep-proceso"><partial name="_IconoCuenta" model='"dialogo"' /> ¿Qué sucede después?</h2>
+                <ol>
+                    <li><span><partial name="_IconoCuenta" model='"bandera"' /></span><div><strong>Envío del reporte</strong><p>Se registra tu solicitud.</p></div></li>
+                    <li><span><partial name="_IconoCuenta" model='"revision"' /></span><div><strong>Revisión</strong><p>El responsable correspondiente analiza la información y las evidencias.</p></div></li>
+                    <li><span><partial name="_IconoCuenta" model='"escudo"' /></span><div><strong>Resolución</strong><p>Recibirás una notificación con el resultado.</p></div></li>
+                </ol>
+            </section>
+            <div class="rep-importante">
+                <partial name="_IconoCuenta" model='"escudo"' />
+                <div><strong>Importante</strong><p>Proporciona información verídica y objetiva. Si adjuntas evidencias, procura que sean claras.</p></div>
+            </div>
+        </aside>
+
+        <form class="rep-tarjeta rep-formulario" asp-action="Nuevo" method="post" enctype="multipart/form-data" data-presentar-reporte>
+            <h2><partial name="_IconoCuenta" model='"bandera"' /> Detalles del reporte</h2>
+            <div asp-validation-summary="ModelOnly" class="rep-errores" role="alert"></div>
+            @if (elemento is null)
+            {
+                <p>Selecciona un elemento para consultar sus motivos de reporte y completar el formulario.</p>
+            }
+            else
+            {
+                <input type="hidden" name="objeto" value="@elemento.Referencia">
+                <label for="rep-motivo">Motivo del reporte</label>
+                <select name="destino" id="rep-motivo" required aria-describedby="rep-motivo-error">
+                    <option value="">Selecciona un motivo</option>
+                    @foreach (var motivo in motivos)
+                    {
+                        <option value="@motivo.Valor" selected="@Equals(ViewData["Destino"], motivo.Valor)">@motivo.Texto</option>
+                    }
+                </select>
+                @Html.ValidationMessage("destino", null, new { id = "rep-motivo-error", @class = "rep-error", role = "alert" })
+
+                <label for="rep-descripcion">@(Equals(ViewData["Destino"], "operacion:14") ? "Justificación de la irregularidad" : "Descripción de lo ocurrido")</label>
+                <textarea name="descripcion" id="rep-descripcion" required maxlength="2000" rows="4"
+                          placeholder="Explica de forma clara y objetiva lo que ocurrió."
+                          aria-describedby="rep-contador rep-descripcion-error">@ViewData["Descripcion"]</textarea>
+                <div id="rep-contador" class="rep-contador"><span data-rep-contador>@((ViewData["Descripcion"] as string)?.Length ?? 0)</span> / 2000 caracteres</div>
+                @Html.ValidationMessage("descripcion", null, new { id = "rep-descripcion-error", @class = "rep-error", role = "alert" })
+
+                <section class="rep-evidencias" aria-labelledby="rep-evidencias">
+                    <h3 id="rep-evidencias"><partial name="_IconoCuenta" model='"revision"' /> Evidencias <span>(opcional)</span></h3>
+                    <p id="rep-formatos">Hasta tres archivos JPG, PNG o PDF, con un máximo de 5 MB por archivo.</p>
+                    <div class="rep-carga" data-rep-carga>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8m-4 4 4-4 4 4M6 19a4 4 0 0 1-1-8 7 7 0 0 1 13-3 5 5 0 0 1 0 11"/></svg>
+                        <span>Arrastra y suelta tus archivos aquí</span>
+                        <input id="rep-archivos" name="archivos" type="file" multiple accept=".jpg,.jpeg,.png,.pdf" aria-describedby="rep-formatos rep-archivos-error rep-carga-error">
+                        <label for="rep-archivos" class="rep-boton-secundario">Seleccionar archivos</label>
+                    </div>
+                    <p id="rep-carga-error" class="rep-error" data-rep-error role="alert" hidden></p>
+                    @Html.ValidationMessage("archivos", null, new { id = "rep-archivos-error", @class = "rep-error", role = "alert" })
+                    <ul class="rep-archivos" data-rep-archivos aria-label="Evidencias seleccionadas" hidden></ul>
+                </section>
+            }
+            <div class="rep-acciones">
+                @if (Equals(ViewData["Destino"], "operacion:14") && elemento is not null)
+                { <a class="rep-boton-secundario" asp-controller="Operaciones" asp-action="Detalle" asp-route-id="@elemento.Referencia">Cancelar</a> }
+                else { <a class="rep-boton-secundario" asp-action="Indice">Cancelar</a> }
+                @if (elemento is not null)
+                {
+                    <button class="boton-primario" type="submit">Enviar reporte</button>
+                }
+            </div>
+        </form>
+    </div>
+</section>

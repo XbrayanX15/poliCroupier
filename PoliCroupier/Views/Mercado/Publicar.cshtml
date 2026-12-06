@@ -1,0 +1,156 @@
+﻿@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Publicar artículo";
+    string Valor(string campo, string inicial = "") =>
+        ViewData.ModelState.TryGetValue(campo, out var valor) ? valor.AttemptedValue ?? inicial : inicial;
+    var subasta = Valor("modalidad") == "2";
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/publicar-articulo.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/publicar-articulo.js" asp-append-version="true" defer></script>
+}
+<section class="publicar-articulo">
+    <header class="publicar-encabezado">
+        <h1>Publicar artículo<span>.</span></h1>
+        <p>Completa la información de tu artículo para enviarlo a revisión.</p>
+        <img src="~/img/portada-camara.png" asp-append-version="true" alt="">
+    </header>
+    <form asp-action="Publicar" method="post" enctype="multipart/form-data" data-publicar>
+        <div class="publicar-errores" tabindex="-1" role="alert" data-errores>
+            <div asp-validation-summary="All"></div>
+        </div>
+        <div class="publicar-columnas">
+            <div class="publicar-formulario">
+                <section class="publicar-tarjeta publicar-informacion" aria-labelledby="publicar-info">
+                    <h2 id="publicar-info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5v8l-9 5-9-5V8zm-9 5 9 5 9-5m-9 5v8"/></svg> Información del artículo</h2>
+                    <div class="publicar-fila">
+                        <div class="publicar-campo-titulo">
+                            <label for="publicar-titulo">Título del artículo</label>
+                            <input id="publicar-titulo" name="titulo" value="@Valor("titulo")" required maxlength="150">
+                        </div>
+                        <div>
+                            <label for="publicar-categoria">Categoría</label>
+                            <select id="publicar-categoria" name="categoria" required>
+                                <option value="">Selecciona una categoría</option>
+                                @foreach (var c in (IEnumerable<PoliCroupier.Dominio.CategoriaArticulo>)ViewData["Categorias"]!)
+                                {
+                                    <option value="@c.CategoriaArticuloId" selected="@(Valor("categoria") == c.CategoriaArticuloId.ToString())">@c.Nombre</option>
+                                }
+                            </select>
+                        </div>
+                        <div>
+                            <label for="publicar-anio">Año <span>(opcional)</span></label>
+                            <input id="publicar-anio" name="anio" value="@Valor("anio")" type="number" min="1800" step="1">
+                        </div>
+                    </div>
+                    <label for="publicar-descripcion">Descripción del artículo</label>
+                    <textarea id="publicar-descripcion" name="descripcion" required maxlength="2000" rows="3">@Valor("descripcion")</textarea>
+                    <fieldset class="publicar-modalidad">
+                        <legend>Modalidad de publicación</legend>
+                        <div class="publicar-opciones">
+                            <label>
+                                <input type="radio" name="modalidad" value="1" required checked="@(!subasta)">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8l10 10-7 7L3 10z"/><circle cx="7.5" cy="8" r="1"/></svg>
+                                <span><strong>Venta directa</strong><small>Ofrece un precio fijo</small></span>
+                            </label>
+                            <label>
+                                <input type="radio" name="modalidad" value="2" required checked="@subasta">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 4-4 6 6-4 4zM5 8l6 6m4-4 7 7M3 21h12"/></svg>
+                                <span><strong>Subasta</strong><small>Recibe pujas simuladas</small></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </section>
+                <section class="publicar-tarjeta" aria-labelledby="publicar-fotos">
+                    <h2 id="publicar-fotos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m21 16-5-5-7 9"/></svg> Fotografía del artículo</h2>
+                    <div class="publicar-foto-controles">
+                        <div class="publicar-carga" data-carga>
+                            <input id="publicar-imagen" name="imagen" type="file" required accept=".jpg,.jpeg,.png" aria-describedby="publicar-formato">
+                            <label for="publicar-imagen">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-8 4-4 4 4M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>
+                                <strong data-elegir>Seleccionar fotografía</strong>
+                            </label>
+                            <p id="publicar-formato">Una fotografía JPG o PNG, hasta 5 MB.</p>
+                        </div>
+                        <div class="publicar-archivo" data-archivo hidden>
+                            <img alt="Fotografía seleccionada">
+                            <span data-nombre-archivo></span>
+                            <button class="publicar-secundario" type="button" data-quitar>Eliminar</button>
+                        </div>
+                    </div>
+                </section>
+                <section class="publicar-tarjeta publicar-informacion publicar-condiciones" aria-labelledby="publicar-condiciones">
+                    <h2 id="publicar-condiciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 11h7m-7 4h7"/></svg> Condiciones de publicación</h2>
+                    <div class="publicar-campo-precio">
+                        <label for="publicar-importe" data-etiqueta-precio>@(subasta ? "Precio inicial (MXN)" : "Precio de venta (MXN)")</label>
+                        <input id="publicar-importe" name="importe" value="@Valor("importe")" type="number" step=".01" min=".01" max="9999999999.99" required>
+                    </div>
+                    <fieldset class="publicar-subasta" data-subasta>
+                        <legend>Configuración de la subasta</legend>
+                        <div class="publicar-fila publicar-parametros">
+                            <div>
+                                <label for="publicar-tipo-subasta">Tipo de subasta</label>
+                                <select id="publicar-tipo-subasta" name="modalidadSubasta">
+                                    <option value="1" selected="@(Valor("modalidadSubasta", "1") == "1")">Inglesa</option>
+                                    <option value="2" selected="@(Valor("modalidadSubasta") == "2")">Holandesa (escenario)</option>
+                                    <option value="3" selected="@(Valor("modalidadSubasta") == "3")">Precio reservado (escenario)</option>
+                                    <option value="4" selected="@(Valor("modalidadSubasta") == "4")">Compra inmediata (escenario)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="publicar-incremento">Incremento mínimo (MXN)</label>
+                                <input id="publicar-incremento" name="incremento" value="@Valor("incremento")" type="number" step=".01" min=".01" max="9999999999.99">
+                            </div>
+                            <div>
+                                <label for="publicar-horas">Duración en horas</label>
+                                <input id="publicar-horas" name="horas" value="@Valor("horas")" type="number" min="1" max="720" step="1">
+                            </div>
+                        </div>
+                    </fieldset>
+                </section>
+                <aside class="publicar-revision">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 4 8 8 11 4-3 8-6 8-11V5z"/><path d="m8 12 3 3 5-6"/></svg>
+                    <div>
+                        <strong>Revisión comercial</strong>
+                        <p>Tu artículo deberá ser aprobado antes de aparecer en el catálogo.</p>
+                        <small>Las operaciones y los importes son simulados.</small>
+                    </div>
+                </aside>
+            </div>
+            <section class="publicar-tarjeta publicar-lateral" aria-labelledby="publicar-vista">
+                <h2 id="publicar-vista">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    Vista previa
+                </h2>
+                <div class="publicar-marco">
+                    <div class="publicar-marcador" data-marcador>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m21 16-5-5-7 9"/></svg>
+                        <span>Sin fotografía</span>
+                    </div>
+                    <img data-foto-previa alt="Fotografía del artículo" hidden>
+                </div>
+                <div class="publicar-previa-texto">
+                    <span class="mercado-etiqueta" data-previa-modalidad>@(subasta ? "Subasta" : "Venta directa")</span>
+                    <h3 data-previa-titulo>Título del artículo</h3>
+                    <p data-previa-detalle>Categoría por seleccionar</p>
+                    <div class="publicar-previa-importe">
+                        <span data-previa-etiqueta-precio>@(subasta ? "Precio inicial" : "Precio de venta")</span>
+                        <strong data-previa-precio>Precio por definir</strong>
+                    </div>
+                    <dl class="publicar-previa-subasta" data-previa-subasta hidden>
+                        <div><dt>Tipo de subasta</dt><dd data-previa-tipo></dd></div>
+                        <div><dt>Duración</dt><dd data-previa-horas></dd></div>
+                        <div><dt>Incremento mínimo</dt><dd data-previa-incremento></dd></div>
+                    </dl>
+                    <p class="publicar-previa-descripcion" data-previa-descripcion hidden></p>
+                </div>
+            </section>
+            <div class="publicar-acciones">
+                <a class="publicar-secundario" asp-action="Actividad">Cancelar</a>
+                <button class="boton-primario" type="submit">Enviar a revisión</button>
+            </div>
+        </div>
+    </form>
+</section>

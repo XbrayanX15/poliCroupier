@@ -1,0 +1,53 @@
+@model IReadOnlyList<PoliCroupier.Controladores.CasoControversia>
+@{
+    var calificaciones = (IReadOnlyDictionary<int, PoliCroupier.Controladores.ContextoControversia>)ViewData["Calificaciones"]!;
+    var bandeja = ViewData["Bandeja"] is true;
+    Layout = bandeja ? "_Panel" : "_Cuenta";
+    ViewData["Title"] = bandeja ? "Bandeja de controversias" : "Mis controversias";
+}
+@if (bandeja)
+{
+    <partial name="_BandejaReputacion" model="Model" />
+    return;
+}
+<section class="mercado-seccion consulta-personal">
+<header class="ui-cabecera"><h1>@ViewData["Title"]</h1></header>
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+@if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("≋", "Sin controversias", "Cuando se presente una solicitud, podrás consultar su estado y resolución desde esta pantalla.")' /> }
+@foreach (var resultado in Model)
+{
+    var caso = resultado.Caso;
+    <article class="panel-bloque">
+        <h2>Controversia @caso.ControversiaId · @(caso.Decision is null ? "Pendiente" : "Resuelta")</h2>
+        <p class="pc-texto-secundario">Presentada @caso.PresentadaEn.ToString("d MMM yyyy · HH:mm") UTC</p>
+        @if (calificaciones.TryGetValue(caso.CalificacionId, out var calificacion))
+        {
+            <dl class="pc-datos-articulo">
+                <div><dt>Calificación</dt><dd>@calificacion.Estrellas de 5</dd></div>
+                <div><dt>Evaluador</dt><dd>@calificacion.Evaluador</dd></div>
+                <div><dt>Evaluado</dt><dd>@calificacion.Evaluado</dd></div>
+                <div><dt>Operación</dt><dd>@calificacion.Operacion</dd></div>
+            </dl>
+            @if (calificacion.Resena is not null) { <blockquote>@calificacion.Resena</blockquote> }
+        }
+        <p><strong>Motivo:</strong> @caso.MotivoInconformidad</p>
+        @foreach (var archivo in resultado.Evidencias)
+        {
+            <p><a class="ui-secundario" asp-action="Evidencia" asp-route-id="@caso.ControversiaId" asp-route-posicion="@archivo.PosicionEvidencia">Descargar evidencia @archivo.PosicionEvidencia</a></p>
+        }
+        @if (caso.JustificacionResolucion is not null) { <p>@caso.JustificacionResolucion</p> }
+        @if (bandeja && caso.Decision is null)
+        {
+            <form class="panel-formulario" method="post" asp-action="Resolver" asp-route-id="@caso.ControversiaId">
+                <label>Justificación <textarea name="justificacion" maxlength="2000" required></textarea></label>
+                <div><button class="boton-primario" name="ocultar" value="true" data-confirmacion="¿Confirmas que quieres ocultar la calificación?">Ocultar calificación</button>
+                <button class="boton-panel" name="ocultar" value="false" data-confirmacion="¿Confirmas que quieres mantener la calificación?">Mantener calificación</button></div>
+            </form>
+        }
+    </article>
+}
+@if (ViewData["Siguiente"] is int siguiente)
+{
+    <a class="ui-pagina" asp-route-bandeja="@bandeja" asp-route-antesDe="@siguiente">Página siguiente</a>
+}
+</section>

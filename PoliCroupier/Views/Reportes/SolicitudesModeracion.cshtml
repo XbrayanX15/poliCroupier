@@ -1,0 +1,37 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.IntercambioInformacionReporte>
+@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = "Solicitudes de moderación";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var archivos = (IEnumerable<PoliCroupier.Dominio.EvidenciaReporte>)ViewData["EvidenciasPropias"]!;
+    var elementos = (IReadOnlyDictionary<int, string>)ViewData["ElementosSolicitud"]!;
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+    <header class="seguimiento-banner"><h1>Solicitudes de moderación</h1><p>Consulta y responde las solicitudes de información dirigidas a tu cuenta.</p></header>
+    @if (TempData["ConfirmacionReporte"] is string confirmacion) { <p class="ui-aviso" role="status">@confirmacion</p> }
+    @if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+    @if (Model.Count == 0) { <p class="seguimiento-tarjeta">No tienes solicitudes de Moderación.</p> }
+    @foreach (var solicitud in Model)
+    {
+        <article class="seguimiento-tarjeta">
+            <h2>@elementos.GetValueOrDefault(solicitud.ReporteId, "Solicitud de Moderación")</h2>
+            <p>@TimeZoneInfo.ConvertTimeFromUtc(solicitud.SolicitadoEn, zona).ToString("dd/MM/yyyy HH:mm") · @(solicitud.RespondidoEn is not null ? "Respondida" : solicitud.CerradoSinRespuestaEn is not null ? "Cerrada sin respuesta" : "Pendiente de respuesta")</p>
+            <p>@solicitud.DatosSolicitados</p>
+            @if (solicitud.RespondidoEn is not null)
+            {
+                <p><strong>Tu respuesta</strong> @solicitud.TextoRespuesta</p>
+                @foreach (var archivo in archivos.Where(a => a.ReporteId == solicitud.ReporteId && a.NumeroIntercambio == solicitud.NumeroIntercambio))
+                { <a class="ui-secundario" asp-action="Evidencia" asp-route-id="@archivo.EvidenciaId">Descargar evidencia @archivo.PosicionEvidencia</a> }
+            }
+            else if (solicitud.CerradoSinRespuestaEn is null)
+            {
+                <form class="mercado-formulario" asp-action="Responder" asp-route-id="@solicitud.ReporteId" asp-route-numero="@solicitud.NumeroIntercambio" method="post" enctype="multipart/form-data">
+                    <label>Tu respuesta <textarea name="respuesta" maxlength="2000"></textarea></label>
+                    <label>Evidencias opcionales (hasta 3, 5 MB cada una) <input name="archivos" type="file" accept=".jpg,.jpeg,.png,.pdf" multiple></label>
+                    <button class="boton-primario">Enviar respuesta</button>
+                </form>
+            }
+        </article>
+    }
+</section>

@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 330" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="menta" x2="1" y2="1"><stop stop-color="#e2f4f5"/><stop offset="1" stop-color="#bbe7e9"/></linearGradient>
+    <linearGradient id="petroleo" x2="1" y2=".3"><stop stop-color="#b7e7e9"/><stop offset="1" stop-color="#69c7cc"/></linearGradient>
+  </defs>
+  <path fill="url(#menta)" d="M0 151C153 62 279 105 434 175c181 82 366 123 552 60 214-72 370-275 614-224v319H0Z"/>
+  <path fill="url(#petroleo)" fill-opacity=".7" d="M0 244c173-70 313-2 461 50 190 68 354 55 516 19 125-29 161-65 294-64 139 0 172-133 329-141v222H0Z"/>
+  <path fill="#39a9b1" fill-opacity=".36" d="M1040 330c164-112 269-17 387-43 68-15 108-60 173-69v112Z"/>
+</svg>

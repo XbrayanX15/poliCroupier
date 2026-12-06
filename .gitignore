@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.vs/
+TestResults/
+*.user
+*.suo
+*.log
+*.bak
+*.mdf
+*.ldf
+*.pfx
+*.pem
+*.key
+.env*
+**/secrets.json
+**/appsettings.Development.json
+**/appsettings.Local.json

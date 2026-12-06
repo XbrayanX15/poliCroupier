@@ -1,0 +1,60 @@
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Inicia sesión";
+    var intentos = ViewData["Intentos"] as PoliCroupier.Servicios.IndicadorIntentosAcceso;
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/acceso.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/inicio-sesion.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/intentos-acceso.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/acceso.js" asp-append-version="true" defer></script>
+    <script src="~/js/intentos-acceso.js" asp-append-version="true" defer></script>
+}
+<div class="inicio-sesion">
+<section class="acceso acceso-partido inicio-sesion-panel" aria-labelledby="titulo-acceso">
+
+    <div class="inicio-sesion-arte">
+        <img src="~/img/inicio-sesion-camara.jpg" asp-append-version="true" alt="" fetchpriority="high">
+        <div class="inicio-sesion-arte-contenido">
+            <partial name="_Marca" />
+            <p>Subastas, coleccionables<br> y apuestas simuladas.</p>
+            <ul class="inicio-sesion-beneficios">
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 12 3h8l1 8-9 10z"/><circle cx="16.5" cy="7.5" r="1"/></svg><span>Artículos<br> únicos</span></li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 3v6m-5 0h10"/></svg><span>Eventos<br> simulados</span></li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 4.7 3.1 8.7 8 11 4.9-2.3 8-6.3 8-11V5zM8.5 12l2.4 2.4 4.6-4.8"/></svg><span>Comunidad<br> segura</span></li>
+            </ul>
+        </div>
+    </div>
+    <section class="acceso-tarjeta" aria-labelledby="titulo-acceso">
+        <partial name="_Marca" />
+        <p class="inicio-sesion-ceja">Bienvenido de nuevo</p>
+        <h1 id="titulo-acceso">Inicia sesión en<br> Poli Croupier<span>.</span></h1>
+        <p class="inicio-sesion-intro">Accede a tu cuenta para participar en subastas, eventos y gestionar tus publicaciones.</p>
+        <form class="acceso-formulario" asp-controller="Acceso" asp-action="Inicio" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewData["Retorno"]">
+            <label class="acceso-etiqueta" for="correo">Correo o nombre de usuario</label>
+            <div class="campo-acceso">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="correo" type="text" spellcheck="false" autocapitalize="none" name="correo" value="@ViewData["CorreoAcceso"]" required maxlength="256" autocomplete="username" placeholder="Tu correo o nombre de usuario">
+            </div>
+            <label class="acceso-etiqueta" for="contrasena">Contraseña</label>
+            <div class="campo-acceso">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>
+                <input id="contrasena" type="password" name="contrasena" required autocomplete="current-password" placeholder="Ingresa tu contraseña" data-campo-clave>
+                <button id="visibilidad-contrasena" type="button" data-ver-clave aria-label="Mostrar contraseña" aria-controls="contrasena" aria-pressed="false" hidden>
+                    <partial name="_IconoVisibilidadContrasena" />
+                </button>
+            </div>
+            @if (ViewData["AvisoAcceso"] is string aviso)
+            {
+                <p class="aviso-acceso" role="status">@aviso</p>
+            }
+            @if (intentos is not null) { <partial name="_IndicadorIntentosAcceso" model="intentos" /> }
+            <button class="boton-primario" type="submit" data-enviar-acceso disabled="@(intentos?.BloqueadoHasta is not null)">Iniciar sesión</button>
+        </form>
+        <p class="acceso-alternativa">¿Aún no tienes una cuenta? <a asp-controller="Registro" asp-action="Inicio" asp-route-returnUrl="@ViewData["Retorno"]">Regístrate ahora <span aria-hidden="true">→</span></a></p>
+    </section>
+</section>
+</div>

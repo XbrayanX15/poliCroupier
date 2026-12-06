@@ -1,0 +1,26 @@
+﻿@model PoliCroupier.Controladores.CalificacionVisible
+<div class="perfil-acciones">
+    @if (Model.ResenaId is int resenaId)
+    {
+        <a asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="resena:2" asp-route-referencia="@resenaId">Reportar reseña</a>
+    }
+    <a asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="calificacion:5" asp-route-referencia="@Model.Folio">Reportar calificación</a>
+</div>
+@if (Model.PuedeResponder && Model.ResenaId is int idRespuesta)
+{
+    <form class="mercado-formulario" asp-action="Responder" asp-route-id="@idRespuesta" method="post">
+        <label>Respuesta a la reseña <textarea name="texto" required maxlength="1000"></textarea></label>
+        <button class="boton-primario">Publicar respuesta</button>
+    </form>
+}
+@if (ViewData["PerfilPropio"] is true)
+{
+    <details>
+        <summary>Solicitar controversia</summary>
+        <form class="mercado-formulario" asp-controller="Controversias" asp-action="Solicitar" asp-route-id="@Model.Folio" method="post" enctype="multipart/form-data">
+            <label>Motivo <textarea name="motivo" required maxlength="2000"></textarea></label>
+            <label>Evidencias opcionales <input name="archivos" type="file" multiple accept=".jpg,.jpeg,.png,.pdf"></label>
+            <button class="boton-primario">Presentar controversia</button>
+        </form>
+    </details>
+}

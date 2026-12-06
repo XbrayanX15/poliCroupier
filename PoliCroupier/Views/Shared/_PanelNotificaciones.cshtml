@@ -1,0 +1,22 @@
+﻿@model string
+@{
+    var clave = Model is null ? null : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Model)));
+}
+<link rel="stylesheet" href="~/css/notificaciones-pc.css" asp-append-version="true">
+<details class="pc-perfil-menu pc-avisos-menu" data-avisos-url="@Url.Action("Recientes", "Notificaciones")" data-avisos-cuenta="@clave" data-aviso-local="@TempData["ConfirmacionOperacion"]">
+    <summary aria-label="Notificaciones" title="Notificaciones">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0v3c0 3-2 4-2 6h16c0-2-2-3-2-6V8m-8 12a2 2 0 0 0 4 0"/></svg>
+        <span class="pc-avisos-conteo" data-avisos-conteo hidden></span>
+    </summary>
+    <div class="pc-perfil-flotante pc-avisos-flotante">
+        <header><strong>Notificaciones recientes</strong></header>
+        <ul data-avisos-lista><li>Abre el centro para consultar tus avisos.</li></ul>
+        <form asp-controller="Notificaciones" asp-action="Leer" method="post" data-avisos-abrir hidden>
+            <input type="hidden" name="id">
+            <input type="hidden" name="abrir" value="true">
+        </form>
+        <a class="ui-secundario" asp-controller="Notificaciones" asp-action="Indice">Ver todas las notificaciones</a>
+    </div>
+</details>
+<div class="pc-avisos-toasts" aria-live="polite"></div>
+<script src="~/js/notificaciones-pc.js" asp-append-version="true" defer></script>

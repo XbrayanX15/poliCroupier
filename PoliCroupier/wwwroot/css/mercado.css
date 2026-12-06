@@ -1,0 +1,48 @@
+﻿.mercado-cabecera { background:#ffffff; color:var(--fondo); display:flex; gap:clamp(.7rem,3vw,3rem); align-items:center; justify-content:space-between; padding:.7rem max(1rem,calc((100vw - 78rem)/2)); }
+.mercado-cabecera a { color:inherit; text-decoration:none; }
+.mercado-cabecera nav { display:flex; flex-wrap:wrap; justify-content:center; gap:clamp(.65rem,2vw,1.8rem); }
+.mercado-cabecera nav a { padding:.45rem 0; border-bottom:2px solid transparent; }
+.mercado-cabecera nav a:hover { border-color:var(--acento); }
+.mercado-marca .marca { display:flex; align-items:center; gap:.4rem; }
+.mercado-marca .marca-nombre { font-size:1.55rem; }
+.mercado-marca .marca-simbolo { font-size:2rem; }
+.mercado-cuenta { display:flex; gap:1rem; align-items:center; }
+.mercado-cuenta details { position:relative; }
+.mercado-cuenta summary { display:grid; place-items:center; cursor:pointer; width:2rem; height:2rem; border-radius:50%; background:var(--acento); color:var(--primario); font-weight:600; }
+.mercado-desplegable { position:absolute; right:0; top:2.5rem; z-index:2; min-width:12rem; padding:.75rem; border-radius:.55rem; background:var(--primario); box-shadow:0 .5rem 1rem #0005; display:grid; gap:.6rem; }
+.mercado-desplegable button { color:inherit; background:none; border:0; padding:0; font:inherit; cursor:pointer; }
+.mercado-contenido { min-height:calc(100svh - 4rem); }
+.mercado-seccion { width:min(100% - 2rem,78rem); margin:0 auto; padding:1.6rem 0 2.6rem; }
+.mercado-seccion h1 { font-size:clamp(2.2rem,5vw,3.65rem); margin:.3rem 0 1.25rem; }
+.mercado-seccion h2 { font-size:clamp(1.55rem,3vw,2.1rem); margin:.3rem 0 1rem; }
+.mercado-seccion a:not(.mercado-boton) { color:var(--color-secundario); }
+.mercado-enlaces { display:flex; gap:.7rem; flex-wrap:wrap; align-items:center; }
+.mercado-boton { display:inline-block; text-decoration:none; }
+.mercado-boton-secundario { border:1px solid var(--acento); padding:.75rem 1rem; border-radius:.55rem; color:inherit; text-decoration:none; }
+.mercado-cuadricula { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1.15rem; }
+.mercado-tarjeta { overflow:hidden; background:#fff; border:1px solid var(--superficie); border-radius:.75rem; box-shadow:0 .25rem .6rem #102a3515; }
+.mercado-tarjeta img,.mercado-foto { width:100%; aspect-ratio:2/1; object-fit:cover; display:block; background-color:var(--primario); }
+.mercado-tarjeta > img { object-fit:contain; background-color:var(--superficie); }
+.mercado-cuerpo { padding:.9rem 1rem; }
+.mercado-cuerpo h2,.mercado-cuerpo h3 { font:800 1.6rem/1.1 var(--titulos); margin:0 0 .45rem; }
+.mercado-cuerpo p { margin:.35rem 0; }
+.mercado-etiqueta { display:inline-block; padding:.2rem .55rem; border-radius:1rem; font-size:.82rem; background:var(--superficie); color:var(--primario); }
+.mercado-detalle { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; gap:1.7rem; }
+.mercado-formulario { display:grid; max-width:38rem; gap:.85rem; }
+.mercado-formulario label,.mercado-filtros label { display:grid; gap:.3rem; }
+.mercado-formulario input,.mercado-formulario select,.mercado-formulario textarea,.mercado-filtros input,.mercado-filtros select { font:inherit; padding:.55rem; border:1px solid #a1ada5; border-radius:.45rem; min-width:0; background:white; color:var(--primario); }
+.mercado-filtros { display:flex; flex-wrap:wrap; align-items:end; gap:.8rem; margin:0 0 1.3rem; }
+.deporte-futbol { background-position:0 100%; }.deporte-basquet { background-position:50% 100%; }.deporte-tenis { background-position:100% 100%; }
+@media(max-width:760px) {
+    .mercado-cabecera { flex-wrap:wrap; }
+    .mercado-cabecera nav { order:3; flex-basis:100%; justify-content:start; }
+    .mercado-detalle { grid-template-columns:1fr; }
+}
+
+.mercado-contenido .panel-tabla { overflow-x:auto; margin:1rem 0; }
+.mercado-contenido table { width:100%; border-collapse:collapse; }
+.mercado-contenido td,.mercado-contenido th { border-bottom:1px solid var(--superficie); padding:.7rem .8rem; text-align:left; }
+.mercado-contenido th { background:var(--superficie); }
+
+
+.mercado-seccion .ui-secundario { color: var(--primario); }

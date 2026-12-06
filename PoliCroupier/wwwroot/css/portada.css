@@ -1,0 +1,114 @@
+﻿.portada-pagina { min-height:inherit;background:linear-gradient(148deg,#f8fcfc 5%,#eef8f8 62%,#f8fcfc); }
+.portada-contenido { width:min(100% - clamp(2rem,5vw,5.2rem),96rem);margin:auto;padding:1.2rem 0 1.5rem; }
+.portada-banners { display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:clamp(.7rem,1.3vw,1.25rem); }
+.portada-banner {
+    position:relative;isolation:isolate;overflow:hidden;
+    display:flex;align-items:center;min-height:clamp(16rem,20.2vw,20rem);
+    border-radius:var(--radio-escritorio);padding:clamp(1rem,1.7vw,1.65rem) clamp(1.15rem,2.7vw,2.8rem);
+}
+.portada-banner-texto { position:relative;z-index:2; }
+.portada-pagina .portada-banner h2,.portada-pagina .portada-deportivo h2,.portada-pagina .portada-seccion h2 { margin:0;color:var(--color-titulo);font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:-.035em;line-height:1.01; }
+.portada-pagina .portada-banner h2 { font-size:clamp(2.1rem,3.38vw,3.5rem); }
+.portada-pagina .portada-banner h2 span { color:var(--color-principal); }
+.portada-banner p,.portada-deportivo-promo p { margin:.8rem 0 1.15rem;font-size:clamp(.92rem,1.22vw,1.21rem);line-height:1.32; }
+.portada-banner .portada-ceja,.portada-deportivo .portada-ceja { margin:0 0 .65rem;font-size:clamp(.72rem,.96vw,.92rem);font-weight:700;letter-spacing:.035em;text-transform:uppercase;color:#124653; }
+.portada-banner-mercado { background:linear-gradient(115deg,#e1f1f2,#f0f9fa 54%,#d0e7e9); }
+.portada-banner-mercado .portada-banner-texto { width:min(52%,31rem); }
+.portada-banner-mercado::before,.portada-deportivo-promo::before {
+    content:"";position:absolute;z-index:-1;pointer-events:none;
+    background:url("../img/portada-curvas.svg") right bottom / 100% 100% no-repeat;
+}
+.portada-banner-mercado::before { inset:-5% 0 0 43%; }
+.portada-banner-mercado::after {
+    content:"";position:absolute;inset:auto 0 0 47%;height:19%;
+    background:linear-gradient(180deg,#edf5f467,#e2eeee);mask-image:linear-gradient(90deg,transparent,#000 20%);z-index:0;
+}
+.portada-camara { position:absolute;z-index:1;right:4.4%;bottom:3%;width:41%;height:89%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 7px 5px #152b3030); }
+.portada-banner-deportes { background:linear-gradient(135deg,#3d9299,#106975 50%,#254d60);color:white; }
+.portada-pagina .portada-banner-deportes h2 { color:white;font-size:clamp(1.35rem,2.1vw,2.2rem);line-height:1.045; }
+.portada-banner-deportes .portada-banner-texto { width:78%; }
+.portada-banner-deportes p { max-width:23ch;font-size:clamp(.87rem,1.08vw,1.08rem); }
+.portada-balon { position:absolute;z-index:-1;right:-22%;bottom:5%;width:64%;height:83%;object-fit:contain;object-position:left center;filter:drop-shadow(0 10px 5px #152b3060); }
+.portada-icono { display:inline-block;flex:none;width:1.2rem;height:1.2rem;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round; }
+.portada-banner-deportes .portada-icono { width:2.55rem;height:2.55rem;margin-bottom:.55rem; }
+.portada-acciones { display:flex;flex-wrap:wrap;gap:.55rem clamp(.55rem,1.2vw,1.15rem); }
+.portada-pagina .portada-boton {
+    display:inline-flex;align-items:center;justify-content:center;gap:.55rem;
+    min-height:2.65rem;padding:.6rem clamp(.8rem,1.65vw,1.65rem);border-radius:99rem;
+    color:white;background:linear-gradient(145deg,#087b83,#07666c);font-weight:700;text-decoration:none;
+}
+.portada-pagina .portada-boton:is(:hover,:focus-visible) { color:white;background:var(--color-secundario); }
+.portada-pagina .portada-boton-secundario,.portada-pagina .portada-boton-claro { border:1px solid #8db6bf;background:#f8fcfcb5;color:#104752; }
+.portada-pagina .portada-boton-claro { background:#f8fcfc; }
+.portada-seccion { margin-top:clamp(1.05rem,1.85vw,1.8rem); }
+.portada-seccion header,.portada-eventos header { display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;margin-bottom:.85rem; }
+.portada-pagina .portada-seccion h2 { font-size:clamp(1.45rem,2.1vw,2.03rem); }
+.portada-enlace { display:inline-flex;gap:.55rem;align-items:center;color:#07646b;font-weight:700;text-decoration:none; }
+.portada-enlace:is(:hover,:focus-visible) { text-decoration:underline; }
+.portada-articulos { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(.65rem,1.25vw,1.2rem); }
+.portada-articulo,.portada-evento { min-width:0;overflow:hidden;border:1px solid #dce9ea;background:#f8fcfc;border-radius:var(--radio-escritorio);box-shadow:0 2px 5px #254d600d; }
+.portada-foto { display:block;border-radius:var(--radio-escritorio);overflow:hidden;background:#e5f0f0; }
+.portada-foto :is(img,.mercado-foto) { display:block;width:100%;aspect-ratio:1.85;object-fit:contain;background-color:#e5f0f0; }
+.portada-articulo-texto { padding:.6rem clamp(.58rem,1.1vw,1.08rem) .9rem; }
+.portada-articulo h3,.portada-evento h3 { margin:0;font:700 clamp(.93rem,1.18vw,1.12rem)/1.2 Arial,Helvetica,sans-serif; }
+.portada-articulo h3 a,.portada-evento h3 a { color:var(--color-titulo);text-decoration:none; }
+.portada-articulo h3 a:hover,.portada-evento h3 a:hover { text-decoration:underline; }
+.portada-articulo p { margin:.25rem 0; }
+.portada-articulo strong { display:block;color:var(--color-precio);font-size:clamp(1rem,1.55vw,1.5rem); }
+.portada-articulo time { display:flex;align-items:center;gap:.42rem;margin-top:.35rem;color:var(--color-secundario); }
+.portada-reputacion { white-space:nowrap;margin-inline-start:.5rem; }
+.portada-reputacion span { color:#B67C13; }
+.portada-vacio { margin:0;padding:.7rem .85rem;border-radius:.75rem;background:#f8fcfc;color:var(--color-texto-secundario); }
+.portada-deportivo {
+    display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);margin-top:clamp(1.2rem,1.92vw,1.9rem);
+    border-radius:var(--radio-escritorio);background:linear-gradient(120deg,#deeff0,#edf7f7);overflow:hidden;
+}
+.portada-deportivo-promo { position:relative;isolation:isolate;overflow:hidden;padding:1.5rem clamp(1rem,2.7vw,2.7rem); }
+.portada-deportivo-promo::before { inset:5% 0 0 42%; }
+.portada-deportivo-promo img { position:absolute;width:34%;right:-6%;bottom:-14%;z-index:-1; }
+.portada-pagina .portada-deportivo h2 { font-size:clamp(1.22rem,2.05vw,2.06rem); }
+.portada-deportivo-promo p:not(.portada-ceja) { max-width:30ch;font-size:clamp(.9rem,1.1vw,1.06rem); }
+.portada-eventos { min-width:0;padding:1.2rem clamp(.7rem,1.42vw,1.4rem);background:#f8fcfcbf;border-radius:var(--radio-escritorio); }
+.portada-pagina .portada-eventos h2 { font-size:clamp(1.15rem,1.45vw,1.4rem); }
+.portada-eventos-lista { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.68rem; }
+.portada-evento { padding:.68rem; }
+.portada-evento-cabecera { display:flex;align-items:flex-start;gap:.48rem; }
+.portada-evento-cabecera .portada-icono { width:1.55rem;height:1.55rem;color:var(--color-principal); }
+.portada-evento-cabecera p,.portada-evento-cabecera time { margin:0;font-size:.72rem;color:var(--color-secundario); }
+.portada-evento h3 { font-size:.91rem;overflow-wrap:anywhere; }
+.portada-cuotas { display:flex;gap:.3rem;flex-wrap:wrap;list-style:none;margin:.6rem 0 0;padding:0; }
+.portada-cuotas li { flex:1 1 3rem;min-width:0;display:grid;gap:.08rem;padding:.3rem;border:1px solid #c8e1e5;border-radius:.45rem;background:#eaf5f5;text-align:center; }
+.portada-cuotas span { font-size:.67rem;overflow-wrap:anywhere; }
+.portada-cuotas strong { white-space:nowrap; }
+.portada-categorias { display:flex;gap:.38rem;flex-wrap:wrap;margin:0 0 .8rem; }
+.portada-categorias a { padding:.24rem .6rem;background:#f8fcfcb8;border:1px solid #d4e8e9;border-radius:99rem;font-size:.8rem;text-decoration:none; }
+@media(max-width:1150px) {
+    .portada-articulos { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .portada-eventos-lista { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:950px) {
+    .portada-banners { grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); }
+    .portada-banner-mercado .portada-banner-texto { width:61%; }
+    .portada-camara { width:43%;right:0; }
+    .portada-articulos { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media(max-width:760px) {
+    .portada-contenido { width:calc(100% - 1.5rem);padding:.85rem 0 1.4rem; }
+    .portada-banners,.portada-deportivo { grid-template-columns:minmax(0,1fr); }
+    .portada-banner,.portada-deportivo,.portada-articulo { border-radius:var(--radio-movil); }
+    .portada-banner { min-height:0;padding:1.1rem; }
+    .portada-banner-mercado { min-height:13.8rem; }
+    .portada-banner-deportes { min-height:10rem; }
+    .portada-pagina .portada-banner h2 { font-size:clamp(1.56rem,6.5vw,2.45rem); }
+    .portada-pagina .portada-banner-deportes h2 { font-size:clamp(1.34rem,5.9vw,1.8rem); }
+    .portada-banner-deportes .portada-icono { width:1.55rem;height:1.55rem;margin-bottom:.32rem; }
+    .portada-balon { right:-9%;width:45%; }
+    .portada-boton { min-height:2.55rem; }
+    .portada-articulos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .portada-deportivo-promo img { width:30%; }
+    .portada-eventos { padding:.8rem; }
+}
+@media(max-width:420px) {
+    .portada-eventos-lista { grid-template-columns:minmax(0,1fr); }
+    .portada-banner p { font-size:.89rem; }
+}

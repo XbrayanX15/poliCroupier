@@ -1,0 +1,39 @@
+@model PoliCroupier.Servicios.IndicadorIntentosAcceso
+@inject TimeProvider Reloj
+@using PoliCroupier.Servicios
+@{
+    var restantes = FlujoAcceso.LimiteFallos - Model.Fallos;
+    var bloqueado = Model.BloqueadoHasta.HasValue;
+    var segundos = Model.BloqueadoHasta is DateTimeOffset vence
+        ? (int)Math.Max(0, Math.Ceiling((vence - Reloj.GetUtcNow()).TotalSeconds)) : 0;
+    var fallos = Model.Fallos == 1 ? "1 intento fallido" : $"{Model.Fallos} intentos fallidos";
+    var intentosRestantes = restantes == 1 ? "Queda 1 intento" : $"Quedan {restantes} intentos";
+    var mensaje = bloqueado
+        ? Model.EsCuenta ? "Has alcanzado el límite de intentos. El acceso está bloqueado durante cinco minutos."
+            : "Esta sesión alcanzó el límite de intentos. Espera cinco minutos antes de volver a intentar."
+        : Model.EsCuenta ? $"{fallos}. {intentosRestantes} antes del bloqueo temporal."
+            : $"{fallos} en este contexto de acceso. Comprueba tus credenciales antes de volver a intentar.";
+}
+@if (Model.Fallos > 0)
+{
+    <aside class="acceso-intentos" data-fallos="@Model.Fallos" data-segundos="@segundos" data-es-cuenta="@Model.EsCuenta.ToString().ToLowerInvariant()">
+        <div class="acceso-intentos-mensaje">
+            <partial name="_IconoCuenta" model='"escudo"' />
+            <p role="status" data-mensaje-intentos>@mensaje</p>
+        </div>
+        <div class="acceso-intentos-segmentos" aria-hidden="true">
+            @for (var i = 1; i <= FlujoAcceso.LimiteFallos; i++)
+            {
+                <span class="@(i <= Model.Fallos ? "acceso-intentos-activo" : null)"></span>
+            }
+        </div>
+        @if (bloqueado)
+        {
+            <p class="acceso-intentos-tiempo" data-tiempo-intentos>@(TimeSpan.FromSeconds(segundos).ToString(@"mm\:ss"))</p>
+        }
+        @if (!Model.EsCuenta)
+        {
+            <small>El acceso puede estar sujeto a un bloqueo independiente de este indicador.</small>
+        }
+    </aside>
+}

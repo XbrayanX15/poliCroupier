@@ -1,0 +1,23 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 180">
+  <defs><linearGradient id="marco" x2="1" y2="1"><stop stop-color="#14999f"/><stop offset="1" stop-color="#07565e"/></linearGradient></defs>
+  <path d="M88 18a12 12 0 0 1 12-9h185c11 0 16 7 13 17l-32 126H52Z" fill="url(#marco)"/>
+  <path d="M99 22h180a5 5 0 0 1 5 7l-28 109H67L94 26a5 5 0 0 1 5-4Z" fill="#f8fcfc"/>
+  <circle cx="188" cy="15" r="2" fill="#a6e3e4"/>
+  <path d="M21 144h277a6 6 0 0 1-2 12H31a12 12 0 0 1-10-12Z" fill="#087b83"/>
+  <path d="M118 145h85a5 5 0 0 1-5 5h-75a5 5 0 0 1-5-5Z" fill="#06454e"/>
+  <g transform="skewX(-14)">
+    <rect x="115" y="39" width="44" height="8" rx="4" fill="#c9eded"/>
+    <rect x="115" y="53" width="153" height="8" rx="4" fill="#91dada"/>
+    <rect x="115" y="77" width="37" height="10" rx="4" fill="#e0f4f4"/>
+    <rect x="115" y="93" width="37" height="10" rx="4" fill="#bfe8e8"/>
+    <rect x="115" y="109" width="37" height="10" rx="4" fill="#e0f4f4"/>
+    <path d="M165 124V76m0 48h83" stroke="#9dd8dc" stroke-width="2" fill="none"/>
+    <rect x="176" y="105" width="14" height="17" rx="3" fill="#8ed6d7"/>
+    <rect x="198" y="93" width="14" height="29" rx="3" fill="#35a9ae"/>
+    <rect x="220" y="78" width="14" height="44" rx="3" fill="#79cdce"/>
+  </g>
+  <g transform="translate(276 122)">
+    <path d="M-9-35H9l3 9 8 4 9-3 9 15-7 7v8l7 7-9 15-9-3-8 4-3 9H-9l-3-9-8-4-9 3-9-15 7-7v-8l-7-7 9-15 9 3 8-4Z" fill="#087b83"/>
+    <circle r="21" fill="#f8fcfc"/><circle r="11" fill="#35a9ae"/>
+  </g>
+</svg>

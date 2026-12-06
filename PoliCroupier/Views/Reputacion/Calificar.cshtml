@@ -1,0 +1,37 @@
+﻿@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = ViewData["AccionCalificar"];
+    var nombre = ViewData["Evaluado"] as string ?? string.Empty;
+    var iniciales = string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant();
+    string[] valoraciones = ["Muy mala", "Mala", "Regular", "Buena", "Excelente"];
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+<header class="seguimiento-banner">
+    <h1>@ViewData["Title"]</h1>
+    <p>Operación @ViewData["Folio"]</p>
+</header>
+<form class="mercado-formulario seguimiento-tarjeta" asp-action="Calificar" asp-route-id="@ViewData["Operacion"]" method="post">
+    <div class="calificar-persona"><span aria-hidden="true">@iniciales</span><h2>@nombre</h2></div>
+    @if (ViewData["ArticuloOperacion"] is PoliCroupier.Controladores.ArticuloOperacion articulo)
+    {
+        <div class="seguimiento-articulo calificar-articulo">
+            <div class="seguimiento-foto"><partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = articulo.ArticuloId }), articulo.Titulo)' /></div>
+            <div><strong>@articulo.Titulo</strong><p>@articulo.Descripcion</p></div>
+        </div>
+    }
+    <div asp-validation-summary="All" role="alert"></div>
+    <fieldset class="seguimiento-estrellas">
+        <legend>Calificación</legend>
+        @for (byte i = 1; i <= 5; i++)
+        {
+            <label><input type="radio" name="estrellas" value="@i" required checked="@Equals(ViewData["EstrellasElegidas"], i)"> <span aria-hidden="true">★</span> @i · @valoraciones[i - 1]</label>
+        }
+    </fieldset>
+    <label>Reseña opcional <textarea name="resena" maxlength="1000" rows="4">@ViewData["ResenaEscrita"]</textarea></label>
+    <div class="ui-acciones">
+        <a class="ui-secundario" asp-controller="Operaciones" asp-action="Detalle" asp-route-id="@ViewData["Operacion"]">Cancelar</a>
+        <button class="boton-primario">Publicar calificación</button>
+    </div>
+</form>
+</section>

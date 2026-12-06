@@ -1,0 +1,21 @@
+﻿@model PoliCroupier.Dominio.EventoDeportivoSimulado
+@{
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var fecha = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(Model.ComienzaEn, DateTimeKind.Utc), zona);
+}
+<article class="pc-encuentro">
+    <div>
+        <p>@(Model.Deporte switch { 1 => "Fútbol", 2 => "Básquetbol", _ => "Tenis" }) · @fecha.ToString("d MMM · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))</p>
+        <h3><a asp-controller="Deportes" asp-action="Detalle" asp-route-id="@Model.EventoDeportivoId">@Model.Local vs. @Model.Visitante</a></h3>
+    </div>
+    <span class="ui-etiqueta">@(Model.Resultado != null ? "Finalizado" : Model.CierraEn > DateTime.UtcNow ? "Admite pronósticos" : "Cerrado")</span>
+    @if (ViewData["Cuotas"] is ILookup<int, PoliCroupier.Dominio.OpcionPronostico> cuotas)
+    {
+        <ul class="pc-cuotas pc-cuotas-fila" aria-label="Cuotas simuladas">
+            @foreach (var opcion in cuotas[Model.EventoDeportivoId])
+            {
+                <li><span>@opcion.Etiqueta</span><strong>@opcion.Cuota.ToString("N2")</strong></li>
+            }
+        </ul>
+    }
+</article>

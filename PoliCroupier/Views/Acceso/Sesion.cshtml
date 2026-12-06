@@ -1,0 +1,93 @@
+﻿@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Espacio de trabajo";
+    var admin = User.IsInRole("Administrador");
+    var moderador = User.IsInRole("Moderador");
+    var gestor = User.IsInRole("Gestor de Reputación");
+    var tareas = new List<(string Titulo, string Descripcion, string Controlador, string Accion, bool? Bandeja, int? Total)>();
+    if (moderador || gestor)
+        tareas.Add((gestor && !moderador ? "Reportes de reputación" : "Reportes", "Consulta reportes disponibles y los casos que tienes asignados.", "Reportes", "Indice", true, ViewData["ReportesPendientes"] as int?));
+    if (gestor)
+        tareas.Add(("Controversias", "Revisa solicitudes relacionadas con calificaciones y reseñas.", "Controversias", "Indice", true, ViewData["ControversiasPendientes"] as int?));
+    if (admin || moderador)
+    {
+        tareas.Add(("Verificación de identidad", "Revisa expedientes y consulta decisiones anteriores.", "Identidad", "Indice", true, ViewData["IdentidadPendiente"] as int?));
+        tareas.Add(("Revisión comercial", "Evalúa autenticidad, valuación y condiciones de publicación.", "RevisionComercial", "Indice", true, ViewData["ArticulosPendientes"] as int?));
+    }
+    if (moderador)
+        tareas.Add(("Incumplimientos", "Consulta casos relacionados con pago, envío y entrega.", "Cumplimiento", "Casos", null, null));
+    if (admin)
+        tareas.Add(("Propuestas de sanción", "Consulta las propuestas que requieren una decisión.", "Propuestas", "Indice", null, ViewData["PropuestasPendientes"] as int?));
+}
+@if (admin || moderador)
+{
+    <section class="resumen-administrativo">
+        <header class="resumen-admin-banner">
+            <h1>@(admin ? "Administración" : "Moderación")</h1>
+            <p>@(admin ? "Gestiona, supervisa y mantén la operación de Poli Croupier" : "Atiende reportes y revisa expedientes, publicaciones e incumplimientos.")</p>
+            <img src="@(admin ? "~/img/administracion-panel.svg" : "~/img/reporte-aviso.svg")" asp-append-version="true" alt="">
+        </header>
+        <section class="resumen-admin-seccion" aria-labelledby="resumen-admin-pendientes">
+            <h2 id="resumen-admin-pendientes">Trabajo pendiente</h2>
+            <ul class="resumen-admin-tareas">
+                @foreach (var tarea in tareas)
+                {
+                    var icono = tarea.Controlador switch {
+                        "Identidad" => "identidad", "RevisionComercial" => "revision",
+                        "Propuestas" => "mazo", "Reportes" => "bandera",
+                        "Controversias" => "dialogo", _ => "revision"
+                    };
+                    <li>
+                        <a class="resumen-admin-tarea" asp-controller="@tarea.Controlador" asp-action="@tarea.Accion" asp-route-bandeja="@tarea.Bandeja">
+                            <div class="resumen-admin-tarea-encabezado">
+                                <partial name="_IconoCuenta" model="icono" />
+                                @if (tarea.Total is int total)
+                                {
+                                    <span class="resumen-admin-indicador @(total == 0 ? "al-dia" : "con-pendientes")">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>
+                                            @if (total == 0) { <path d="m8 12 3 3 5-6"/> }
+                                            else { <path d="M12 7v5l3 2"/> }
+                                        </svg>
+                                        @(total == 0 ? "Al día" : total == 1 ? "1 pendiente" : $"{total} pendientes")
+                                    </span>
+                                }
+                            </div>
+                            <h3>@tarea.Titulo</h3>
+                            <div class="resumen-admin-pie"><p>@tarea.Descripcion</p><partial name="_FlechaAdministrativa" /></div>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+        @if (admin)
+        {
+        <section class="resumen-admin-seccion resumen-admin-consultas" aria-labelledby="resumen-admin-consultas">
+            <h2 id="resumen-admin-consultas">Consultas</h2>
+            <div class="resumen-admin-enlaces">
+                <a asp-controller="Resumen" asp-action="Indice"><partial name="_IconoCuenta" model='"actividad"' /><span>Informes generales</span><partial name="_FlechaAdministrativa" /></a>
+                <a asp-controller="Auditoria" asp-action="Indice"><partial name="_IconoCuenta" model='"revision"' /><span>Auditoría</span><partial name="_FlechaAdministrativa" /></a>
+            </div>
+        </section>
+        }
+    </section>
+}
+else
+{
+    <section class="espacio-trabajo">
+        <header class="pc-cabecera-pagina">
+            <h1>@(admin ? "Administración" : moderador ? "Moderación" : "Reputación")</h1>
+        </header>
+        <section class="pc-editorial">
+            <header><h2>Trabajo pendiente</h2></header>
+            <ul class="pc-cola-trabajo">
+                @foreach (var tarea in tareas)
+                {
+                    <li>
+                        <div><a asp-controller="@tarea.Controlador" asp-action="@tarea.Accion" asp-route-bandeja="@tarea.Bandeja">@tarea.Titulo</a><p>@tarea.Descripcion</p></div>
+                        @if (tarea.Total is int total) { <span class="ui-etiqueta">@(total == 0 ? "Al día" : $"{total} pendientes")</span> }
+                    </li>
+                }
+            </ul>
+        </section>
+    </section>
+}

@@ -1,0 +1,9 @@
+﻿@model (string Nombre, string Funcion)
+@{
+    var iniciales = string.Concat(Model.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2)
+        .Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant();
+}
+<div class="supervision-persona">
+    <span class="perfil-avatar perfil-avatar-menor supervision-avatar" aria-hidden="true">@iniciales</span>
+    <div><span>@Model.Funcion</span><strong>@Model.Nombre</strong></div>
+</div>

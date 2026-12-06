@@ -1,0 +1,35 @@
+﻿@model IReadOnlyList<PoliCroupier.Controladores.FichaArticulo>
+@{
+    Layout = "_Mercado";
+    var modalidad = (byte)ViewData["Modalidad"]!;
+    ViewData["Title"] = modalidad == 1 ? "Mercado" : "Subastas";
+}
+<section class="mercado-seccion">
+    <header class="pc-titulo-banda"><h1>@(modalidad == 2 ? "Explorar subastas" : "Explorar el mercado")</h1><p>Consulta artículos y precios de demostración.</p></header>
+    <nav class="pc-catalogo-movil" aria-label="Tipo de publicación">
+        <a asp-action="Catalogo" asp-route-modalidad="1" aria-current="@(modalidad == 1 ? "page" : null)">Mercado</a>
+        <a asp-action="Catalogo" asp-route-modalidad="2" aria-current="@(modalidad == 2 ? "page" : null)">Subastas</a>
+    </nav>
+    <div class="pc-catalogo">
+    <form class="mercado-filtros" method="get">
+        <h2>Filtros</h2>
+        <input type="hidden" name="modalidad" value="@modalidad">
+        <label>Artículo <input name="buscar" value="@ViewData["Buscar"]" maxlength="150"></label>
+        <label>Categoría <select name="categoria"><option value="">Todas</option>
+            @foreach (var c in (IEnumerable<PoliCroupier.Dominio.CategoriaArticulo>)ViewData["Categorias"]!)
+            { <option value="@c.CategoriaArticuloId" selected="@Equals(ViewData["Categoria"], c.CategoriaArticuloId)">@c.Nombre</option> }
+        </select></label>
+        <button class="boton-primario">Filtrar</button>
+        <a class="ui-secundario" asp-action="Catalogo" asp-route-modalidad="@modalidad">Limpiar filtros</a>
+    </form>
+    <div>
+    @if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("▣", "No encontramos artículos", "Cambia la categoría o el término de búsqueda para ampliar los resultados.")' /> }
+    <div class="mercado-cuadricula">
+        @foreach (var ficha in Model) { <partial name="_TarjetaArticulo" model="ficha" /> }
+    </div>
+    @if (ViewData["Siguiente"] is int siguiente)
+    {
+        <p><a class="ui-pagina" asp-route-antesDe="@siguiente" asp-route-modalidad="@modalidad" asp-route-categoria="@ViewData["Categoria"]" asp-route-buscar="@ViewData["Buscar"]">Página siguiente</a></p>
+    }
+    </div></div>
+</section>

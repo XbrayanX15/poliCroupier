@@ -1,0 +1,74 @@
+﻿@model PoliCroupier.Controladores.PropuestasPagina
+@{ Layout = "_Panel"; ViewData["Title"] = "Propuestas de sanción"; var personas = (IReadOnlyDictionary<string, string>)ViewData["PersonasPropuesta"]!; var medidas = (IReadOnlyDictionary<int, PoliCroupier.Controladores.MedidaPropuesta>)ViewData["MedidasPropuesta"]!; }
+<partial name="_EncabezadoAdministrativo" model='("Propuestas de sanción", "Consulta los antecedentes y las decisiones de cada propuesta.", "mazo")' />
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+@if (User.IsInRole("Moderador") && Model.Reglas.Count > 0)
+{
+    <form class="panel-formulario panel-bloque" method="post" asp-action="Presentar">
+        @if (ViewData["CasoOperacion"] is int folioCaso)
+        {
+            <p>Investigación de incumplimiento en la operación @folioCaso.</p>
+            <input type="hidden" name="casoOperacion" value="@folioCaso">
+            <input type="hidden" name="casoTipo" value="@ViewData["CasoTipo"]">
+        }
+        <label>Correo de la cuenta <input type="email" name="correo" required maxlength="256"></label>
+        <label>Versión de política <select name="reglaId">
+            @foreach (var regla in Model.Reglas)
+            {
+                <option value="@regla.ReglaPoliticaId">Versión @regla.ReglaPoliticaId · Nivel @regla.NivelGravedadId · @(regla.DuracionAutorizada switch { 1 => "7 días", 2 => "14 días", 3 => "Un mes", 4 => "Tres meses", _ => "Baja definitiva" })</option>
+            }
+        </select></label>
+        <label>Reporte de origen, si corresponde <input type="number" min="1" name="reporteId"></label>
+        <label>Antecedentes <textarea name="antecedentes" required maxlength="2000"></textarea></label>
+        <label>Justificación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+        <button class="boton-primario">Presentar propuesta</button>
+    </form>
+}
+else if (User.IsInRole("Moderador")) { <p>Se requiere una versión de política vigente para presentar una propuesta.</p> }
+@if (Model.Propuestas.Count == 0) { <p class="ui-vacio">No hay propuestas para mostrar.</p> }
+@foreach (var propuesta in Model.Propuestas)
+{
+    var medida = medidas.GetValueOrDefault(propuesta.ReglaPoliticaId);
+    <article class="panel-bloque admin-propuesta">
+        <header class="admin-fila-titulo">
+            <h2>Propuesta #@propuesta.PropuestaId</h2>
+            <span class="admin-chip @(propuesta.DecisionAdministrativa switch { 1 => "admin-positivo", 2 => "admin-negativo", _ => "admin-pendiente" })">@(propuesta.DecisionAdministrativa switch { 1 => "Autorizada", 2 => "Rechazada", _ => "Pendiente" })</span>
+        </header>
+        <dl class="admin-datos">
+            <div><dt>Cuenta afectada</dt><dd><a asp-controller="Reputacion" asp-action="Perfil" asp-route-id="@propuesta.UsuarioAfectadoId">@(personas.GetValueOrDefault(propuesta.UsuarioAfectadoId) ?? "Consultar perfil")</a></dd></div>
+            <div><dt>Moderador proponente</dt><dd>@(personas.GetValueOrDefault(propuesta.ModeradorProponenteId) ?? "Sin nombre disponible")</dd></div>
+            <div><dt>Presentada (UTC)</dt><dd>@propuesta.PresentadaEn.ToString("dd/MM/yyyy HH:mm")</dd></div>
+            <div><dt>Versión de política</dt><dd>#@propuesta.ReglaPoliticaId</dd></div>
+            @if (medida is not null)
+            {
+                <div><dt>Nivel</dt><dd>@medida.Nivel</dd></div>
+                <div><dt>Medida</dt><dd>@(medida.Duracion switch { 1 => "Suspensión · 7 días", 2 => "Suspensión · 14 días", 3 => "Suspensión · un mes", 4 => "Suspensión · tres meses", _ => "Baja definitiva" })</dd></div>
+            }
+        </dl>
+        <details class="admin-panel-detalle">
+            <summary>Ver antecedentes y resolución</summary>
+            <div class="admin-tarjetas">
+                <section><h3>Antecedentes</h3><p>@propuesta.ResumenAntecedentes</p></section>
+                <section><h3>Justificación de la propuesta</h3><p>@propuesta.JustificacionPropuesta</p></section>
+            </div>
+            @if (propuesta.JustificacionDecision is not null)
+            { <section><h3>Justificación de la decisión</h3><p>@propuesta.JustificacionDecision</p></section> }
+        @if (User.IsInRole("Administrador") && propuesta.DecisionAdministrativa is null)
+        {
+            <form class="panel-formulario" method="post" asp-action="Decidir" asp-route-id="@propuesta.PropuestaId">
+                <label>Justificación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+                <div><button class="boton-primario" name="autorizar" value="true">Autorizar y aplicar</button>
+                <button class="boton-panel" name="autorizar" value="false">Rechazar</button></div>
+            </form>
+        }
+        @if (User.IsInRole("Administrador") && Model.Sanciones.TryGetValue(propuesta.PropuestaId, out var sancion))
+        {
+            <form data-confirmacion="¿Quieres revocar esta sanción?" class="panel-formulario" method="post" asp-action="Revocar" asp-route-id="@sancion">
+                <label>Justificación de revocación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+                <button class="boton-panel">Revocar sanción</button>
+            </form>
+        }
+        </details>
+    </article>
+}
+@if (ViewData["Siguiente"] is int siguiente) { <a class="ui-pagina" asp-route-antesDe="@siguiente">Página siguiente</a> }

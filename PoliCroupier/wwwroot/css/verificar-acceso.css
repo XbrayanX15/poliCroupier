@@ -1,0 +1,126 @@
+﻿.mercado-contenido:has(> .verificar-acceso) {
+    background: url('../img/verificar-ondas.svg') center bottom / 100% clamp(10rem, 35svh, 23rem) no-repeat,
+        radial-gradient(ellipse at 50% 35%, #f8fcfc, #e9f6f7 78%);
+}
+.verificar-acceso {
+    min-height: calc(100svh - 66px);
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    padding: clamp(.85rem, 4vh, 2.6rem) 1rem;
+    color: #152b30;
+    font-family: Arial, sans-serif;
+}
+.verificar-tarjeta {
+    width: min(100%, 36rem);
+    padding: clamp(1.05rem, 3vh, 2rem) clamp(1rem, 4.7vw, 4rem);
+    border: 1px solid #d2e7e9;
+    border-radius: clamp(20px, 2.3vw, 28px);
+    background: #f8fcfcf2;
+    box-shadow: 0 12px 32px #21556318;
+    text-align: center;
+}
+.verificar-sobre { display: block; width: clamp(8.4rem, 15vw, 14.2rem); max-height: clamp(4.7rem, 15vh, 7.75rem); margin: 0 auto .6rem; object-fit: contain; }
+.verificar-marca { margin-bottom: clamp(.6rem, 2vh, 1.15rem); }
+.verificar-marca .marca { font-size: clamp(1.35rem, 2.6vw, 2rem); }
+.verificar-acceso h1 { margin: 0; font: 800 clamp(1.55rem, 2.75vw, 2.18rem)/1.12 Arial, sans-serif; }
+.verificar-tarjeta > p { margin: .8rem 0 1.05rem; font-size: .98rem; line-height: 1.45; }
+.verificar-tarjeta form { display: grid; gap: .6rem; text-align: left; }
+.verificar-tarjeta label { font-weight: 700; }
+.verificar-casillas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(.32rem, 1.1vw, .85rem); }
+.verificar-acceso :is(.verificar-casillas input, .verificar-codigo-unico) {
+    width: 100%;
+    min-width: 0;
+    padding: .35rem .15rem;
+    min-height: clamp(2.55rem, 5.8vh, 3.4rem);
+    border: 1px solid #afc9ce;
+    border-radius: .65rem;
+    background: #fff;
+    color: #152b30;
+    text-align: center;
+    font: 700 1.45rem/1 Arial, sans-serif;
+}
+.verificar-codigo-unico { letter-spacing: .24em; }
+.verificar-acceso :is(input, button, a):focus-visible { outline: 2px solid #087b83; outline-offset: 2px; }
+.verificar-acceso .boton-primario { width: 100%; margin-top: .42rem; min-height: 2.65rem; border-radius: .6rem; }
+.verificar-tarjeta .verificar-recordar { display: flex; align-items: flex-start; gap: .55rem; line-height: 1.4; font-size: .9rem; font-weight: 400; cursor: pointer; }
+.verificar-recordar input {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 1.12rem;
+    height: 1.12rem;
+    margin: .08rem 0 0;
+    border: 1px solid #759ca1;
+    border-radius: .28rem;
+    background: #fff;
+    cursor: pointer;
+}
+.verificar-recordar input:checked { border-color: #087b83; background: #087b83; }
+.verificar-recordar input:checked::after { content: ""; width: .54rem; height: .3rem; border: solid white; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.verificar-volver { justify-self: center; margin-top: .38rem; color: #08646c; font-weight: 700; text-underline-offset: .16rem; }
+.verificar-error { margin: 0; padding: .52rem .62rem; border: 1px solid #e7bdb9; border-radius: .55rem; background: #fff2f0; color: #80251d; font-size: .88rem; }
+@media (max-width: 760px) {
+    .verificar-acceso { min-height: calc(100svh - 55px - 6rem); padding-inline: .75rem; }
+}
+@media (forced-colors: active) {
+    .verificar-recordar input { appearance: auto; }
+    .verificar-recordar input::after { display: none; }
+}
+
+.bienvenida-registro .verificar-tarjeta {
+    width: min(100%, 40rem);
+    padding-inline: clamp(1rem, 3.5vw, 3.25rem);
+}
+.bienvenida-registro .verificar-sobre { width: clamp(9rem, 17vw, 15rem); max-height: clamp(5rem, 16vh, 9rem); }
+.bienvenida-registro h1::after {
+    content: "";
+    display: block;
+    width: clamp(3.2rem, 12vw, 6rem);
+    height: .25rem;
+    margin: .52rem auto 0;
+    border-radius: 1rem;
+    background: #91d7da;
+}
+.bienvenida-registro .bienvenida-texto { margin: .8rem 0 1rem; font-size: clamp(.94rem, 1.7vw, 1.08rem); }
+.bienvenida-aviso {
+    display: flex;
+    align-items: center;
+    gap: .72rem;
+    padding: .65rem .78rem;
+    border: 1px solid #d2e7e9;
+    border-radius: .8rem;
+    background: #e5f0f0;
+    text-align: left;
+}
+.bienvenida-aviso span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: clamp(2rem, 6vw, 3.1rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #d0eeee;
+    color: #087b83;
+}
+.bienvenida-aviso svg { width: 58%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bienvenida-aviso p { margin: 0; font-size: .92rem; line-height: 1.4; }
+.bienvenida-registro .bienvenida-iniciar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: .9rem;
+    color: #fff;
+    text-decoration: none;
+}
+.bienvenida-registro .bienvenida-inicio { display: inline-block; margin-top: .72rem; }
+@media (max-width: 420px) and (max-height: 650px) {
+    .bienvenida-registro .verificar-tarjeta { padding-block: .75rem; }
+    .bienvenida-registro .verificar-sobre { max-height: 3.6rem; margin-bottom: .32rem; }
+    .bienvenida-registro .verificar-marca { margin-bottom: .43rem; }
+    .bienvenida-registro .bienvenida-texto { margin-block: .55rem .65rem; }
+    .bienvenida-registro .bienvenida-aviso { padding: .48rem .55rem; }
+    .bienvenida-registro .bienvenida-iniciar { margin-top: .65rem; }
+    .bienvenida-registro .bienvenida-inicio { margin-top: .48rem; }
+}

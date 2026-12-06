@@ -1,0 +1,112 @@
+﻿@model IReadOnlyList<PoliCroupier.Controladores.FichaArticulo>
+@using System.Globalization
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Subastas";
+    var categorias = (IEnumerable<PoliCroupier.Dominio.CategoriaArticulo>)ViewData["Categorias"]!;
+    var reputacion = (IReadOnlyDictionary<string, (double Promedio, int Total)>)ViewData["ReputacionSubastas"]!;
+    var ahora = (DateTime)ViewData["AhoraSubastas"]!;
+    var total = (int)ViewData["TotalSubastas"]!;
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/explorar-subastas.css" asp-append-version="true">
+}
+<section class="subastas-explorar">
+    <header class="subastas-banner">
+        <div class="subastas-ancho">
+            <h1>Explorar subastas<span>.</span></h1>
+            <p>Encuentra tu próximo gran hallazgo.</p>
+        </div>
+        <img src="~/img/portada-camara.png" asp-append-version="true" alt="">
+    </header>
+    <div class="subastas-ancho">
+        <nav class="pc-catalogo-movil" aria-label="Tipo de publicación">
+            <a asp-action="Catalogo" asp-route-modalidad="1">Mercado</a>
+            <a asp-action="Catalogo" asp-route-modalidad="2" aria-current="page">Subastas</a>
+        </nav>
+        <div class="subastas-distribucion">
+            <form asp-action="Catalogo" method="get" class="subastas-filtros" aria-labelledby="subastas-filtros-titulo">
+                <div class="subastas-filtros-cabecera">
+                    <h2 id="subastas-filtros-titulo">Filtros</h2>
+                    <a asp-action="Catalogo" asp-route-modalidad="2">Limpiar filtros</a>
+                </div>
+                <input type="hidden" name="modalidad" value="2">
+                <label class="subastas-busqueda">Artículo
+                    <input name="buscar" type="search" value="@ViewData["Buscar"]" maxlength="150" placeholder="Buscar por título">
+                </label>
+                <fieldset class="subastas-categorias">
+                    <legend>Categoría</legend>
+                    <label><input name="categoria" type="radio" value="" checked="@(ViewData["Categoria"] is null)"> <span>Todas las categorías</span></label>
+                    @foreach (var categoria in categorias)
+                    {
+                        <label><input name="categoria" type="radio" value="@categoria.CategoriaArticuloId" checked="@Equals(ViewData["Categoria"], categoria.CategoriaArticuloId)"> <span>@categoria.Nombre</span></label>
+                    }
+                </fieldset>
+                <button class="boton-primario" type="submit">Aplicar filtros</button>
+            </form>
+            <div class="subastas-resultados">
+                <h2>@total @(total == 1 ? "subasta encontrada" : "subastas encontradas")</h2>
+                @if (Model.Count == 0)
+                {
+                    <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("▣", "No encontramos subastas en esta página", "Cambia la categoría o el término de búsqueda para ampliar los resultados.")' />
+                }
+                <div class="subastas-cuadricula">
+                    @foreach (var ficha in Model)
+                    {
+                        var articulo = ficha.Articulo;
+                        var subasta = ficha.Subasta;
+                        var fin = subasta is null ? (DateTime?)null : DateTime.SpecifyKind(subasta.CierraEn, DateTimeKind.Utc);
+                        var restante = fin.GetValueOrDefault() - ahora;
+                        var activa = subasta is { Estado: 1 } && restante > TimeSpan.Zero;
+                        var estado = subasta?.Estado switch
+                        {
+                            2 => "Adjudicada", 3 => "Finalizada sin pujas", 4 => "Cancelada", 1 => "Finalizada",
+                            _ => "Cierre no disponible"
+                        };
+                        var tiempo = restante.TotalDays >= 1 ? $"{(int)restante.TotalDays} d {restante.Hours} h restantes"
+                            : restante.TotalHours >= 1 ? $"{(int)restante.TotalHours} h {restante.Minutes:D2} min restantes"
+                            : restante.TotalMinutes >= 1 ? $"{(int)restante.TotalMinutes} min restantes" : "Menos de 1 min restante";
+                        var importe = ficha.PujaActual ?? subasta?.PrecioInicial ?? articulo.Precio;
+                        <article class="subastas-tarjeta">
+                            <a class="subastas-foto" asp-action="Articulo" asp-route-id="@articulo.ArticuloId" aria-label="Ver @articulo.Publicacion.Titulo">
+                                <partial name="_FotoArticulo" model='(ficha.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = ficha.Articulo.ArticuloId }), ficha.Articulo.Publicacion.Titulo)' />
+                                <span class="subastas-categoria">@articulo.Categoria.Nombre</span>
+                            </a>
+                            <div class="subastas-tarjeta-texto">
+                                <h3><a asp-action="Articulo" asp-route-id="@articulo.ArticuloId">@articulo.Publicacion.Titulo</a></h3>
+                                <p class="subastas-vendedor">
+                                    <svg class="subastas-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>
+                                    <span>@ficha.Vendedor</span>
+                                    @if (reputacion.TryGetValue(articulo.Publicacion.AutorUsuarioId, out var valor))
+                                    {
+                                        <span class="subastas-reputacion" aria-label="@($"{valor.Promedio:F1} de 5, {valor.Total} valoraciones")"><span aria-hidden="true">★</span> @valor.Promedio.ToString("F1", cultura) (@valor.Total)</span>
+                                    }
+                                </p>
+                                @if (importe is decimal precio)
+                                {
+                                    <strong class="subastas-precio">@precio.ToString("C2", cultura) MXN</strong>
+                                }
+                                @if (activa && fin is DateTime cierre)
+                                {
+                                    <time class="subastas-estado" datetime="@cierre.ToString("O")">
+                                        <svg class="subastas-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                        @tiempo
+                                    </time>
+                                }
+                                else
+                                {
+                                    <span class="subastas-estado">@estado</span>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+                @if (ViewData["Siguiente"] is int siguiente)
+                {
+                    <p><a class="ui-pagina" asp-action="Catalogo" asp-route-antesDe="@siguiente" asp-route-modalidad="2" asp-route-categoria="@ViewData["Categoria"]" asp-route-buscar="@ViewData["Buscar"]">Página siguiente</a></p>
+                }
+            </div>
+        </div>
+    </div>
+</section>

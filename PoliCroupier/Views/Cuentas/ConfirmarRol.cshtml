@@ -1,0 +1,50 @@
+﻿@model PoliCroupier.Controladores.ConfirmacionRol
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Confirmar asignación de rol";
+    var grupos = new (string Titulo, IReadOnlyList<string> Elementos)[]
+    {
+        ("Operaciones comerciales pendientes", Model.Compromisos.Operaciones),
+        ("Publicaciones activas o pendientes de revisión", Model.Compromisos.Publicaciones),
+        ("Subastas abiertas o pendientes de cierre", Model.Compromisos.Subastas),
+        ("Apuestas pendientes de resolución", Model.Compromisos.Apuestas)
+    };
+}
+<partial name="_EncabezadoAdministrativo" model='("Asignación de personal", "Revisa los efectos del cambio antes de continuar.", "perfil")' />
+<section class="panel-bloque">
+    <h2>@Model.Nombre</h2>
+    <p>Nuevo rol: <strong>@Model.Rol</strong></p>
+    @if (Model.Compromisos.Existen)
+    {
+        <p class="ui-aviso ui-aviso--alerta" role="alert">La asignación está bloqueada. Regulariza los compromisos comerciales que aparecen a continuación.</p>
+        @foreach (var grupo in grupos.Where(g => g.Elementos.Count > 0))
+        {
+            <h3>@grupo.Titulo (@grupo.Elementos.Count)</h3>
+            <ul>@foreach (var elemento in grupo.Elementos) { <li>@elemento</li> }</ul>
+        }
+    }
+    else
+    {
+        @if (Model.Retirados.Length > 0)
+        {
+            <p>Al asignar este rol se @(Model.Retirados.Length == 1 ? "retirará el rol de" : "retirarán los roles de")
+                <strong>@string.Join(" y ", Model.Retirados)</strong>. La cuenta perderá el acceso a las acciones comerciales personales y conservará su historial.</p>
+        }
+        else
+        {
+            <p>Esta cuenta no tiene roles comerciales que retirar. Su historial se conservará.</p>
+        }
+    }
+    <div class="ui-acciones">
+        <a class="ui-secundario" asp-action="Detalle" asp-route-id="@Model.Id">@(Model.Compromisos.Existen ? "Volver a la cuenta" : "Cancelar")</a>
+        @if (!Model.Compromisos.Existen)
+        {
+            <form method="post" asp-action="Cambiar" asp-route-id="@Model.Id">
+                <input type="hidden" name="accion" value="asignar">
+                <input type="hidden" name="rol" value="@Model.Rol">
+                <input type="hidden" name="confirmarRoles" value="@("confirmar:" + string.Join(",", Model.Retirados))">
+                <button class="boton-primario">Confirmar asignación</button>
+            </form>
+        }
+    </div>
+</section>

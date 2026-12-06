@@ -1,0 +1,53 @@
+﻿@model PoliCroupier.Controladores.CatalogoPoliticas
+@{ Layout = "_Panel"; ViewData["Title"] = "Políticas de sanción"; }
+<partial name="_EncabezadoAdministrativo" model='("Políticas de sanción", "Gestiona los niveles de gravedad y las versiones de sus políticas.", "escudo")' />
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+<p><a class="ui-secundario" asp-route-historico="@(!(ViewData["Historico"] is true))">@(ViewData["Historico"] is true ? "Ver vigentes" : "Ver historial")</a></p>
+<details class="panel-bloque admin-panel-detalle"><summary>Registrar nivel</summary>
+    <form class="panel-formulario" asp-action="Nivel" method="post">
+        <label>Código <input name="codigo" required maxlength="32"></label>
+        <label>Nombre <input name="nombre" required maxlength="100"></label>
+        <label>Orden <input type="number" name="orden" required min="1" max="255"></label>
+        <button class="boton-primario">Registrar nivel</button>
+    </form>
+</details>
+@foreach (var nivel in Model.Niveles)
+{
+    <article class="panel-bloque">
+        <h2>@nivel.NombreNivel · @nivel.CodigoNivel</h2>
+        <p class="admin-fila-titulo">Orden @nivel.OrdenGravedad <span class="admin-chip @(nivel.RetiradoEn is null ? "admin-positivo" : "admin-negativo")">@(nivel.RetiradoEn is null ? "Activo" : "Retirado")</span></p>
+        @if (nivel.RetiradoEn is null)
+        {
+            <details>
+                <summary>Corregir nivel sin referencias</summary>
+                <form class="panel-formulario" asp-action="Nivel" asp-route-id="@nivel.NivelGravedadId" method="post">
+                    <label>Código <input name="codigo" value="@nivel.CodigoNivel" required maxlength="32"></label>
+                    <label>Nombre <input name="nombre" value="@nivel.NombreNivel" required maxlength="100"></label>
+                    <label>Orden <input type="number" name="orden" value="@nivel.OrdenGravedad" required min="1" max="255"></label>
+                    <button class="boton-panel">Guardar corrección</button>
+                </form>
+            </details>
+            <form class="panel-filtros" asp-action="Regla" asp-route-nivelId="@nivel.NivelGravedadId" method="post">
+                <label>Medida <select name="duracion">
+                    <option value="1">7 días</option><option value="2">14 días</option><option value="3">Un mes</option><option value="4">Tres meses</option><option value="">Baja definitiva</option>
+                </select></label>
+                <button class="boton-panel">Registrar versión</button>
+            </form>
+            <form data-confirmacion="¿Quieres retirar esta configuración?" class="panel-filtros" asp-action="Retirar" asp-route-id="@nivel.NivelGravedadId" asp-route-nivel="true" method="post">
+                <label>Justificación <input name="justificacion" required maxlength="2000"></label>
+                <button class="boton-panel">Retirar nivel</button>
+            </form>
+        }
+        @foreach (var regla in Model.Reglas.Where(r => r.NivelGravedadId == nivel.NivelGravedadId))
+        {
+            <p class="admin-version"><strong>Versión @regla.ReglaPoliticaId</strong> · @(regla.DuracionAutorizada switch { 1 => "7 días", 2 => "14 días", 3 => "Un mes", 4 => "Tres meses", _ => "Baja definitiva" }) <span class="admin-chip @(regla.RetiradaEn is null ? "admin-positivo" : "admin-negativo")">@(regla.RetiradaEn is null ? "Vigente" : "Retirada")</span></p>
+            @if (regla.RetiradaEn is null)
+            {
+                <form data-confirmacion="¿Quieres retirar esta configuración?" class="panel-filtros" asp-action="Retirar" asp-route-id="@regla.ReglaPoliticaId" method="post">
+                    <label>Justificación <input name="justificacion" required maxlength="2000"></label>
+                    <button class="boton-panel">Retirar versión</button>
+                </form>
+            }
+        }
+    </article>
+}

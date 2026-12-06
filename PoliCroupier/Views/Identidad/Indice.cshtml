@@ -1,0 +1,143 @@
+﻿@model PoliCroupier.Controladores.ExpedientesPagina
+@{
+    Layout = Model.Bandeja ? "_Panel" : "_Cuenta";
+    ViewData["Title"] = "Verificación de identidad";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+    string FechaLocal(DateTime fecha) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(fecha, DateTimeKind.Utc), zona)
+        .ToString("d 'de' MMMM 'de' yyyy, HH:mm", cultura) + " · Ciudad de México";
+    var documentos = ViewData["DocumentosDisponibles"] as HashSet<(int, byte)> ?? [];
+    var revisores = ViewData["Revisores"] as Dictionary<string, string> ?? [];
+    var filtro = ViewData["FiltroIdentidad"] as byte?;
+    var actual = Model.Expedientes.FirstOrDefault();
+    var aprobada = ViewData["IdentidadAprobada"] is true;
+    var pendiente = ViewData["IdentidadPendiente"] is true;
+}
+<section class="mercado-seccion identidad-espacio @(Model.Bandeja ? "admin-expedientes" : null)">
+    @if (Model.Bandeja)
+    {
+        <partial name="_EncabezadoAdministrativo" model='("Validaciones de identidad", "Revisa expedientes y consulta decisiones anteriores.", "identidad")' />
+    }
+    else
+    {
+        <header class="ui-cabecera">
+            <div>
+                <h1>Verificación de identidad</h1>
+                <p>@(Model.Bandeja ? "Revisa las solicitudes y consulta las decisiones anteriores." : "Envía tus documentos y consulta el estado de tu expediente.")</p>
+            </div>
+        </header>
+    }
+    @if (TempData["RestriccionComercial"] is string restriccion)
+    {
+        <aside class="ui-aviso aviso-identidad-comercial" role="status">
+            <partial name="_IconoCuenta" model='"escudo"' />
+            <div><strong>Verifica tu identidad para operar</strong><p>@restriccion</p><p>La verificación protege las operaciones de compra, venta, subasta y pronósticos. Puedes presentar tus documentos ficticios en esta página.</p>
+            <a class="ui-secundario" asp-controller="Mercado" asp-action="Inicio">Volver al inicio</a></div>
+        </aside>
+    }
+    @if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+    @if (Model.Bandeja)
+    {
+        var totales = (IReadOnlyDictionary<byte, int>)ViewData["TotalesIdentidad"]!;
+        <div class="admin-indicadores">
+            @foreach (var (codigo, titulo, tono) in new (byte, string, string)[] { (0, "Pendientes", "admin-pendiente"), (1, "Aprobados", "admin-positivo"), (2, "Rechazados", "admin-negativo") })
+            {
+                <div class="admin-resumen-cifras @tono"><strong>@totales.GetValueOrDefault(codigo)</strong><span>@titulo</span></div>
+            }
+        </div>
+        <nav class="ui-filtros admin-pestanas" aria-label="Filtrar expedientes">
+            <a asp-route-bandeja="true" aria-current="@(filtro is null ? "page" : null)">Todos</a>
+            <a asp-route-bandeja="true" asp-route-estado="0" aria-current="@(filtro == 0 ? "page" : null)">Pendientes</a>
+            <a asp-route-bandeja="true" asp-route-estado="1" aria-current="@(filtro == 1 ? "page" : null)">Aprobados</a>
+            <a asp-route-bandeja="true" asp-route-estado="2" aria-current="@(filtro == 2 ? "page" : null)">Rechazados</a>
+        </nav>
+        @if (Model.Expedientes.Count == 0) { <p class="ui-vacio">No hay solicitudes para este filtro.</p> }
+    }
+    else if (aprobada)
+    {
+        <div class="ui-aviso" role="status">
+            <strong>Identidad verificada</strong>
+            @if (ViewData["IdentidadAprobadaEn"] is DateTime aprobadaEn)
+            {
+                <p>Aprobada el @FechaLocal(aprobadaEn)</p>
+            }
+            <p>Puedes consultar tus expedientes anteriores en esta página.</p>
+        </div>
+    }
+    else if (pendiente)
+    {
+        <div class="ui-aviso" role="status"><strong>Tu identidad está en revisión.</strong><br>Hemos recibido tus documentos. Te notificaremos cuando nuestro equipo termine de revisar tu solicitud.</div>
+    }
+    else if (actual is { Estado: 2 })
+    {
+        <p class="ui-aviso ui-aviso--alerta" role="status"><strong>Tu solicitud requiere cambios.</strong> Consulta el motivo y usa el formulario para presentar documentos nuevamente.</p>
+    }
+    @foreach (var expediente in Model.Expedientes)
+    {
+        var estado = expediente.Estado switch { 1 => "Aprobado", 2 => "Rechazado", _ => "En revisión" };
+        var estilo = expediente.Estado switch { 1 => "aprobada", 2 => "rechazada", _ => "pendiente" };
+        var folio = $"ID-{expediente.ExpedienteIdentidadId:D6}";
+        <article class="ui-expediente">
+            <header class="ui-cabecera">
+                <div><h2>@(Model.Bandeja ? expediente.Nombres + " " + expediente.ApellidoPaterno : "Solicitud de identidad")</h2><p class="pc-texto-secundario">Folio @folio</p></div>
+                <span class="ui-etiqueta ui-etiqueta--@estilo">@estado</span>
+            </header>
+            <dl>
+                <div><dt>Titular</dt><dd>@expediente.Nombres @expediente.ApellidoPaterno @expediente.ApellidoMaterno</dd></div>
+                <div><dt>Solicitud recibida</dt><dd><time datetime="@DateTime.SpecifyKind(expediente.PresentadoEn, DateTimeKind.Utc).ToString("O")">@FechaLocal(expediente.PresentadoEn)</time></dd></div>
+                @if (expediente.RevisadoEn is DateTime revisada)
+                {
+                    <div><dt>Decisión</dt><dd><time datetime="@DateTime.SpecifyKind(revisada, DateTimeKind.Utc).ToString("O")">@FechaLocal(revisada)</time></dd></div>
+                    @if (Model.Bandeja && expediente.RevisorId is string id && revisores.TryGetValue(id, out var nombre))
+                    { <div><dt>Revisó</dt><dd>@nombre</dd></div> }
+                }
+            </dl>
+            @if (!string.IsNullOrWhiteSpace(expediente.Justificacion))
+            { <p><strong>@(expediente.Estado == 2 ? "Motivo del rechazo" : "Detalle de la decisión")</strong><br>@expediente.Justificacion</p> }
+            <h3>Documentos presentados</h3>
+            <div class="ui-documentos">
+                @if (documentos.Contains((expediente.ExpedienteIdentidadId, (byte)1)))
+                { <a class="ui-secundario" asp-action="Documento" asp-route-id="@expediente.ExpedienteIdentidadId" asp-route-tipo="1"><span aria-hidden="true">↓</span> Identificación oficial</a> }
+                @if (documentos.Contains((expediente.ExpedienteIdentidadId, (byte)2)))
+                { <a class="ui-secundario" asp-action="Documento" asp-route-id="@expediente.ExpedienteIdentidadId" asp-route-tipo="2"><span aria-hidden="true">↓</span> Comprobante de domicilio</a> }
+                @if (!documentos.Any(d => d.Item1 == expediente.ExpedienteIdentidadId))
+                { <p class="ui-vacio">No hay documentos disponibles para descargar.</p> }
+            </div>
+            @if (Model.Bandeja && expediente.Estado == 0 && expediente.UsuarioId != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+            {
+                <form class="panel-formulario" asp-action="Decidir" asp-route-id="@expediente.ExpedienteIdentidadId" method="post">
+                    <label>Justificación <textarea name="justificacion" maxlength="1000" required></textarea></label>
+                    <div class="ui-acciones"><button class="boton-primario" name="aprobar" value="true">Aprobar expediente</button><button class="ui-peligro" name="aprobar" value="false" data-confirmacion="¿Quieres rechazar este expediente? El titular podrá consultar el motivo y enviar otra solicitud.">Rechazar expediente</button></div>
+                </form>
+            }
+        </article>
+    }
+    @if (!Model.Bandeja && !aprobada && !pendiente)
+    {
+        <article class="ui-expediente">
+            <h2>@(actual is null ? "Presentar documentos" : "Presentar una nueva solicitud")</h2>
+            <p class="ui-aviso">Este es un entorno de demostración. Usa solo datos y plantillas ficticias. Los documentos generados carecen de validez oficial.</p>
+            <form class="mercado-formulario" asp-action="Presentar" method="post" enctype="multipart/form-data">
+                <div class="ui-rejilla-formulario">
+                    <label>Nombre(s) <input name="nombres" autocomplete="given-name" maxlength="60" required value="@Model.Perfil?.Nombres"></label>
+                    <label>Apellido paterno <input name="paterno" autocomplete="family-name" maxlength="45" required value="@Model.Perfil?.ApellidoPaterno"></label>
+                    <label>Apellido materno <input name="materno" maxlength="45" value="@Model.Perfil?.ApellidoMaterno"></label>
+                    <label>Fecha de nacimiento <input name="nacimiento" autocomplete="bday" type="date" required value="@Model.Perfil?.Nacimiento.ToString("yyyy-MM-dd")"></label>
+                </div>
+                <details>
+                    <summary>Adjuntar las plantillas de demostración</summary>
+                    <p>Descarga y adjunta ambas plantillas sin modificarlas. Si dejas los campos vacíos, generaremos los documentos al enviar tu solicitud.</p>
+                    <div class="ui-documentos">
+                        <a class="ui-secundario" asp-action="Plantilla" asp-route-tipo="1">Plantilla de identificación</a>
+                        <a class="ui-secundario" asp-action="Plantilla" asp-route-tipo="2">Plantilla de domicilio</a>
+                    </div>
+                    <div class="ui-rejilla-formulario">
+                        <label>Identificación oficial <input name="identificacionDemo" type="file" accept=".txt"></label>
+                        <label>Comprobante de domicilio <input name="comprobanteDemo" type="file" accept=".txt"></label>
+                    </div>
+                </details>
+                <div><button class="boton-primario">Enviar documentos</button></div>
+            </form>
+        </article>
+    }
+</section>

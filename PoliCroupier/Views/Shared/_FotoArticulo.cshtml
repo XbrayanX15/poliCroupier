@@ -1,0 +1,11 @@
+﻿@model (string Imagen, string? RutaOriginal, string TextoAlternativo)
+@{
+    var origen = Model.Imagen switch
+    {
+        "demo-control" => Url.Content("~/img/demo-control.png"),
+        "demo-tenis" => Url.Content("~/img/demo-tenis.png"),
+        "demo-camiseta" => Url.Content("~/img/demo-camiseta.png"),
+        _ => Model.RutaOriginal
+    };
+}
+<img src="@origen" alt="@Model.TextoAlternativo" loading="lazy" asp-append-version="true">

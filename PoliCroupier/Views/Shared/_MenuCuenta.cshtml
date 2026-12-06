@@ -1,0 +1,58 @@
+@using Microsoft.AspNetCore.Identity
+@using PoliCroupier.Dominio
+@inject UserManager<Usuario> Usuarios
+@model bool
+@{
+    var cuenta = await Usuarios.GetUserAsync(User);
+    var nombre = cuenta?.NombreVisible ?? User.FindFirst("nombre_visible")?.Value ?? "Mi cuenta";
+    var iniciales = string.Concat(nombre.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant();
+    var verificacion = cuenta?.EstadoVerificacion switch
+    {
+        0 => "Verificación pendiente",
+        1 => "Identidad verificada",
+        2 => "Verificación rechazada",
+        _ => "Estado de verificación no disponible"
+    };
+}
+<div class="mercado-cuenta pc-cuenta">
+    <partial name="_PanelNotificaciones" model="cuenta?.Id" />
+    <details class="pc-perfil-menu">
+        <summary aria-label="Menú de cuenta" title="Menú de cuenta">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M5.5 18a7 7 0 0 1 13 0"/></svg>
+        </summary>
+        <div class="pc-perfil-flotante">
+            <div class="pc-perfil-cabecera">
+                <span class="pc-perfil-iniciales" aria-hidden="true">@iniciales</span>
+                <div>
+                    <strong>@nombre</strong>
+                    <span class="pc-perfil-verificacion">@verificacion</span>
+                </div>
+            </div>
+            <div class="pc-perfil-opciones">
+                <a asp-controller="Reputacion" asp-action="Perfil"><partial name="_IconoCuenta" model='"perfil"' />Mi perfil</a>
+                @if (!PoliCroupier.Servicios.CompatibilidadRoles.EsPersonal(User))
+                {
+                    <a asp-controller="Mercado" asp-action="Actividad"><partial name="_IconoCuenta" model='"actividad"' />Mi actividad</a>
+                }
+                @if (User.IsInRole("Vendedor"))
+                {
+                    <a asp-controller="RevisionComercial" asp-action="Indice"><partial name="_IconoCuenta" model='"revision"' />Mis artículos en revisión</a>
+                }
+                <a asp-controller="Identidad" asp-action="Indice"><partial name="_IconoCuenta" model='"identidad"' />Verificación de identidad</a>
+                <a asp-controller="Dispositivos" asp-action="Indice"><partial name="_IconoCuenta" model='"seguridad"' />Dispositivos de confianza</a>
+                @if (Model)
+                {
+                    <a asp-controller="Controversias" asp-action="Indice"><partial name="_IconoCuenta" model='"dialogo"' />Mis controversias</a>
+                    <a asp-controller="Reportes" asp-action="Indice"><partial name="_IconoCuenta" model='"bandera"' />Mis reportes</a>
+                    <a asp-controller="Sanciones" asp-action="Indice"><partial name="_IconoCuenta" model='"escudo"' />Mis sanciones</a>
+                }
+                else if (User.IsInRole("Administrador") || User.IsInRole("Moderador") || User.IsInRole("Gestor de Reputación"))
+                {
+                    <a asp-controller="Acceso" asp-action="Sesion"><partial name="_IconoCuenta" model='"ajustes"' />Espacio de trabajo</a>
+                }
+                <form asp-controller="Acceso" asp-action="Cerrar" method="post"><button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m4-12 4 4-4 4m-6-4h10"/></svg>Cerrar sesión</button></form>
+            </div>
+        </div>
+    </details>
+</div>

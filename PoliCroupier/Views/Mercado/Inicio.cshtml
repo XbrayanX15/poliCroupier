@@ -1,0 +1,139 @@
+﻿@model PoliCroupier.Controladores.PortadaMercado
+@using System.Globalization
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Inicio";
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/portada.css" asp-append-version="true">
+}
+<section class="portada-pagina">
+    <div class="portada-contenido">
+        <h1 class="pc-solo-lectores">Inicio de Poli Croupier</h1>
+        <div class="pc-buscar-movil"><partial name="_BusquedaMercado" model="(byte)2" /></div>
+        <div class="portada-banners">
+            <section class="portada-banner portada-banner-mercado">
+                <div class="portada-banner-texto">
+                    <p class="portada-ceja">Subastas y comercio simulado</p>
+                    <h2>Tu próximo<br>gran hallazgo<span>.</span></h2>
+                    <p>Descubre artículos únicos, participa en subastas y vive la emoción de las apuestas simuladas.</p>
+                    <div class="portada-acciones">
+                        <a class="boton-primario portada-boton" asp-action="Catalogo" asp-route-modalidad="2">Explorar subastas <span aria-hidden="true">→</span></a>
+                        <a class="portada-boton portada-boton-secundario" asp-action="Catalogo" asp-route-modalidad="1">Ver mercado</a>
+                    </div>
+                </div>
+                <img class="portada-camara" src="~/img/portada-camara.png" alt="" asp-append-version="true" fetchpriority="high">
+            </section>
+            <section class="portada-banner portada-banner-deportes">
+                <div class="portada-banner-texto">
+                    <svg class="portada-icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6h10a4 4 0 0 1 4 3l1 5a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2l1-5a4 4 0 0 1 4-3zM6 10h4m-2-2v4m8-2h.01m3 2h.01"/></svg>
+                    <h2>El juego<br>también es tuyo.</h2>
+                    <p>Participa en eventos simulados sin dinero real.</p>
+                    <a class="portada-boton portada-boton-claro" asp-controller="Deportes" asp-action="Indice">Explorar eventos <span aria-hidden="true">→</span></a>
+                </div>
+                <img class="portada-balon" src="~/img/portada-balon.png" alt="" asp-append-version="true">
+            </section>
+        </div>
+        @if (Model.TieneSeguimiento)
+        {
+            <div class="pc-seguimiento">
+                <span>Tienes operaciones comerciales por dar seguimiento.</span>
+                <a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal">Consultar mis operaciones</a>
+            </div>
+        }
+        <section class="portada-seccion">
+            <header><h2>Subastas destacadas</h2><a class="portada-enlace" asp-action="Catalogo" asp-route-modalidad="2">Ver todas las subastas <span aria-hidden="true">→</span></a></header>
+            @if (Model.Subastas.Count == 0) { <p class="portada-vacio">Por ahora no hay subastas activas.</p> }
+            <div class="portada-articulos">
+                @foreach (var ficha in Model.Subastas)
+                {
+                    var subasta = ficha.Subasta!;
+                    var fin = DateTime.SpecifyKind(subasta.CierraEn, DateTimeKind.Utc);
+                    var resta = fin - Model.Ahora;
+                    var tiempo = resta.TotalDays >= 1 ? $"{(int)resta.TotalDays} d {resta.Hours} h restantes"
+                        : resta.TotalHours >= 1 ? $"{(int)resta.TotalHours} h {resta.Minutes:D2} min restantes"
+                        : resta.TotalMinutes >= 1 ? $"{(int)resta.TotalMinutes} min restantes" : "Menos de 1 min restante";
+                    <article class="portada-articulo">
+                        <a class="portada-foto" asp-action="Articulo" asp-route-id="@ficha.Articulo.ArticuloId" aria-label="Ver @ficha.Articulo.Publicacion.Titulo"><partial name="_FotoArticulo" model='(ficha.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = ficha.Articulo.ArticuloId }), ficha.Articulo.Publicacion.Titulo)' /></a>
+                        <div class="portada-articulo-texto">
+                            <h3><a asp-action="Articulo" asp-route-id="@ficha.Articulo.ArticuloId">@ficha.Articulo.Publicacion.Titulo</a></h3>
+                            <p>@ficha.Vendedor
+                                @if (Model.Reputacion.TryGetValue(ficha.Articulo.Publicacion.AutorUsuarioId, out var promedio))
+                                {
+                                    <span class="portada-reputacion" aria-label="Reputación: @promedio.ToString("F1", cultura) de 5"><span aria-hidden="true">★</span> @promedio.ToString("F1", cultura)</span>
+                                }
+                            </p>
+                            <strong>@((ficha.PujaActual ?? subasta.PrecioInicial).ToString("C2", cultura)) MXN</strong>
+                            <time datetime="@fin.ToString("O")">
+                                <svg class="portada-icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                @tiempo
+                            </time>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+        <section class="portada-deportivo">
+            <div class="portada-deportivo-promo">
+                <p class="portada-ceja">Apuestas simuladas</p>
+                <h2>Participa en<br>eventos deportivos.</h2>
+                <p>Vive la emoción de diferentes disciplinas sin utilizar dinero real.</p>
+                <a class="boton-primario portada-boton" asp-controller="Deportes" asp-action="Indice">Explorar apuestas <span aria-hidden="true">→</span></a>
+                <img src="~/img/portada-balon.png" alt="" asp-append-version="true" loading="lazy">
+            </div>
+            <section class="portada-eventos">
+                <header><h2>Próximos eventos</h2><a class="portada-enlace" asp-controller="Deportes" asp-action="Indice">Ver todos los eventos <span aria-hidden="true">→</span></a></header>
+                @if (Model.Eventos.Count == 0) { <p class="portada-vacio">Por ahora no hay encuentros próximos.</p> }
+                <div class="portada-eventos-lista">
+                    @foreach (var evento in Model.Eventos)
+                    {
+                        var fecha = DateTime.SpecifyKind(evento.ComienzaEn, DateTimeKind.Utc);
+                        var local = TimeZoneInfo.ConvertTimeFromUtc(fecha, zona);
+                        <article class="portada-evento">
+                            <div class="portada-evento-cabecera">
+                                <svg class="portada-icono" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    @switch (evento.Deporte)
+                                    {
+                                        case 1: <path d="m12 8 4 3-2 5h-4l-2-5zm0 0V3m4 8 5-2m-7 7 3 4m-7-4-3 4m1-9-5-2"/> break;
+                                        case 2: <path d="M3 12h18M12 3v18M6 5c8 3 8 11 0 14m12-14c-8 3-8 11 0 14"/> break;
+                                        default: <path d="M6 5c4 3 4 7-1 13m13 1c-4-3-4-7 1-13"/> break;
+                                    }
+                                </svg>
+                                <div>
+                                    <p>@(evento.Deporte switch { 1 => "Fútbol", 2 => "Básquetbol", _ => "Tenis" }) · Simulado</p>
+                                    <h3><a asp-controller="Deportes" asp-action="Detalle" asp-route-id="@evento.EventoDeportivoId">@evento.Local vs. @evento.Visitante</a></h3>
+                                    <time datetime="@fecha.ToString("O")">@local.ToString("d MMM · HH:mm", cultura)</time>
+                                </div>
+                            </div>
+                            <ul class="portada-cuotas" aria-label="Cuotas simuladas">
+                                @foreach (var opcion in Model.Cuotas[evento.EventoDeportivoId])
+                                {
+                                    <li><span>@opcion.Etiqueta</span><strong>@opcion.Cuota.ToString("N2", cultura)</strong></li>
+                                }
+                            </ul>
+                        </article>
+                    }
+                </div>
+            </section>
+        </section>
+        <section class="portada-seccion">
+            <header><h2>Publicaciones recientes</h2><a class="portada-enlace" asp-action="Catalogo" asp-route-modalidad="1">Ver publicaciones <span aria-hidden="true">→</span></a></header>
+            @if (Model.Categorias.Count > 0)
+            {
+                <nav class="portada-categorias" aria-label="Categorías del mercado">
+                    @foreach (var categoria in Model.Categorias)
+                    {
+                        <a asp-action="Catalogo" asp-route-modalidad="1" asp-route-categoria="@categoria.CategoriaArticuloId">@categoria.Nombre</a>
+                    }
+                </nav>
+            }
+            @if (Model.Publicaciones.Count == 0) { <p class="portada-vacio">Por ahora no hay artículos en venta.</p> }
+            <div class="mercado-cuadricula">
+                @foreach (var ficha in Model.Publicaciones) { <partial name="_TarjetaArticulo" model="ficha" /> }
+            </div>
+        </section>
+    </div>
+</section>

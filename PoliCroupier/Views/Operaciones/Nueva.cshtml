@@ -1,0 +1,16 @@
+﻿@{ Layout = "_Panel"; ViewData["Title"] = "Registrar operación"; }
+<partial name="_EncabezadoAdministrativo" model='("Registrar operación", "Registra una compra, subasta o apuesta simulada.", "ajustes")' />
+<form class="panel-formulario" asp-action="Nueva" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <label>Folio <input name="folio" required maxlength="64"></label>
+    <label>Tipo
+        <select name="tipo"><option value="1">Compra</option><option value="2">Subasta</option><option value="3">Apuesta deportiva</option></select>
+    </label>
+    <label>Estado <select name="estado"><option value="1">Pendiente</option><option value="2">Completada</option></select></label>
+    <label>Correo del vendedor o apostador <input name="correoPrincipal" type="email" required maxlength="256"></label>
+    <label>Correo del comprador o adjudicatario <input name="correoSecundario" type="email" maxlength="256"></label>
+    <label>Descripción <textarea name="descripcion" required maxlength="1000" rows="4"></textarea></label>
+    <label>Importe ficticio para compra o adjudicación <input name="importe" type="number" min=".01" step=".01"></label>
+    <p>Las compras y adjudicaciones se registran pendientes de pago.</p>
+    <button class="boton-primario">Guardar operación</button>
+</form>

@@ -1,0 +1,93 @@
+﻿@model IReadOnlyList<PoliCroupier.Controladores.FichaMiReporte>
+@{
+    var seleccionado = ViewData["Estado"] as byte?;
+    var conteos = (IReadOnlyDictionary<byte, int>)ViewData["Totales"]!;
+    string[] filtros = ["Todos", "Pendientes", "En revisión", "Información requerida", "Resueltos", "Rechazados"];
+    string[] estados = ["", "Pendiente", "En revisión", "Información requerida", "Resuelto", "Rechazado"];
+    string[] iconos = ["bandera", "actividad", "revision", "dialogo", "revision", "escudo"];
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+}
+<section class="mis-reportes">
+    <header class="mr-banner">
+        <div>
+            <h1>Mis reportes</h1>
+            <p>Consulta el estado y seguimiento de los reportes que has presentado</p>
+        </div>
+        <a class="mr-accion" asp-action="Nuevo"><partial name="_IconoCuenta" model='"bandera"' /> Presentar reporte</a>
+    </header>
+
+    @if (TempData["Error"] is string error)
+    {
+        <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p>
+    }
+    <nav class="mr-filtros" aria-label="Filtrar por estado">
+        @for (byte i = 0; i < filtros.Length; i++)
+        {
+            byte? filtro = i == 0 ? null : i;
+            <a asp-action="Indice" asp-route-estado="@filtro" aria-current="@(seleccionado == filtro ? "page" : null)">
+                <partial name="_IconoCuenta" model="iconos[i]" />
+                @filtros[i] <span>@(i == 0 ? conteos.Values.Sum() : conteos.GetValueOrDefault(i))</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.Count == 0)
+    {
+        <div class="mr-vacio">
+            <partial name="_IconoCuenta" model='"bandera"' />
+            <h2>@(seleccionado is null ? "Aún no tienes reportes en esta página" : "No hay reportes en este estado")</h2>
+            @if (seleccionado is not null)
+            {
+                <a class="mr-detalles" asp-action="Indice">Ver todos los reportes</a>
+            }
+        </div>
+    }
+    @foreach (var ficha in Model)
+    {
+        var reporte = ficha.Reporte;
+        var tipo = ficha.Tipo switch
+        {
+            "publicacion" => ("Publicación", "caja"), "usuario" => ("Usuario", "perfil"),
+            "operacion" => ("Operación simulada", "actividad"), "calificacion" => ("Calificación", "revision"),
+            _ => ("Reseña", "dialogo")
+        };
+        <article class="mr-tarjeta">
+            <div class="mr-imagen">
+                @if (ficha.Articulo is { } foto && ficha.Elemento is not null)
+                {
+                    <partial name="_FotoArticulo" model='(foto.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = foto.Articulo.ArticuloId }), ficha.Elemento)' />
+                }
+                else if (ficha.Tipo == "usuario" && !string.IsNullOrWhiteSpace(ficha.Elemento))
+                {
+                    <span aria-hidden="true">@string.Concat(ficha.Elemento.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant()</span>
+                }
+                else
+                {
+                    <partial name="_IconoCuenta" model="tipo.Item2" />
+                }
+            </div>
+            <div class="mr-resumen">
+                <p class="mr-folio">Reporte #@reporte.ReporteId</p>
+                <h2>@ficha.Motivo</h2>
+                <p class="mr-elemento">@(ficha.Elemento ?? tipo.Item1)</p>
+                <p class="mr-descripcion">@reporte.Descripcion</p>
+            </div>
+            <dl class="mr-datos">
+                <div><dt>Presentado</dt><dd><time datetime="@ficha.Presentado.ToString("s")">@ficha.Presentado.ToString("d MMM yyyy · HH:mm", cultura)</time></dd></div>
+                @if (ficha.Actualizado is DateTime ultima)
+                {
+                    <div><dt>Última actualización</dt><dd><time datetime="@ultima.ToString("s")">@ultima.ToString("d MMM yyyy · HH:mm", cultura)</time></dd></div>
+                }
+                <div><dt>Área responsable</dt><dd>@ficha.Area</dd></div>
+            </dl>
+            <div class="mr-seguimiento">
+                <span class="mr-estado mr-estado-@reporte.Estado"><partial name="_IconoCuenta" model="iconos[reporte.Estado]" /> @estados[reporte.Estado]</span>
+                <a class="mr-detalles" asp-action="Detalle" asp-route-id="@reporte.ReporteId" aria-label="Ver detalles del reporte #@reporte.ReporteId">Ver detalles <span aria-hidden="true">→</span></a>
+            </div>
+        </article>
+    }
+    @if (ViewData["Siguiente"] is int siguiente)
+    {
+        <a class="mr-detalles" asp-action="Indice" asp-route-estado="@seleccionado" asp-route-antesDe="@siguiente">Página siguiente <span aria-hidden="true">→</span></a>
+    }
+</section>

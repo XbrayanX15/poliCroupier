@@ -1,0 +1,28 @@
+﻿@model IReadOnlyList<PoliCroupier.Servicios.MedidaUsuario>
+@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = "Mis sanciones";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+    string Fecha(DateTime instante) => TimeZoneInfo.ConvertTimeFromUtc(instante, zona).ToString("d MMM yyyy · HH:mm", cultura);
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+<header class="seguimiento-banner"><h1>Mis sanciones</h1><p>Consulta las medidas aplicadas a tu cuenta, su justificación y sus fechas.</p></header>
+@if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("△", "Sin sanciones registradas", "Si se aplica una medida, podrás consultar su estado y vigencia desde esta pantalla.", "Mercado", "Actividad", "Volver a Mi actividad")' /> }
+@foreach (var medida in Model)
+{
+    var vigente = medida.Vigente((DateTime)ViewData["Ahora"]!);
+    <article class="seguimiento-tarjeta">
+        <span class="ui-etiqueta @(vigente ? "ui-etiqueta--pendiente" : "")">@(medida.EsAdvertencia ? "Registrada" : medida.RevocadaEn is not null ? "Revocada" : vigente ? "Vigente" : "Vencida")</span>
+        <h2>@(medida.EsAdvertencia ? "Advertencia" : medida.Duracion is null ? "Baja definitiva" : "Suspensión temporal")</h2>
+        <p>Folio #@medida.Folio · Aplicada @Fecha(medida.AplicadaEn)</p>
+        @if (medida.RevocadaEn is DateTime revocada) { <p>Revocada @Fecha(revocada)</p> }
+        else if (medida.VenceEn is DateTime vencimiento) { <p>Vencimiento @Fecha(vencimiento)</p> }
+        @if (!string.IsNullOrWhiteSpace(medida.Motivo)) { <p><strong>Justificación</strong> @medida.Motivo</p> }
+        @if (vigente && medida.Duracion is not null)
+        { <p class="ui-aviso">Durante la suspensión se restringen las nuevas operaciones comerciales, los reportes y las acciones de reputación.</p> }
+    </article>
+}
+@if (ViewData["Siguiente"] is int siguiente) { <a class="ui-pagina" asp-route-antesDe="@siguiente">Página siguiente</a> }
+</section>

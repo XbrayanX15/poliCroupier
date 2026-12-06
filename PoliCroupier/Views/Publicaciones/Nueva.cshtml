@@ -1,0 +1,9 @@
+﻿@{ Layout = "_Panel"; ViewData["Title"] = "Registrar publicación"; }
+<partial name="_EncabezadoAdministrativo" model='("Registrar publicación", "Completa los datos de la nueva publicación simulada.", "caja")' />
+<form class="panel-formulario" asp-action="Nueva" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <label>Correo del autor <input type="email" name="correo" maxlength="256" required></label>
+    <label>Título <input name="titulo" maxlength="150" required></label>
+    <label>Descripción <textarea name="descripcion" rows="5" maxlength="2000" required></textarea></label>
+    <button class="boton-primario">Registrar publicación</button>
+</form>

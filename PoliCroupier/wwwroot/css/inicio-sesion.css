@@ -1,0 +1,76 @@
+﻿.inicio-sesion {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - 67px);
+    padding: clamp(1.35rem, 4.5vh, 3rem) clamp(1rem, 4vw, 3rem);
+    background: radial-gradient(ellipse at 50% 85%, #d8efee, transparent 65%), linear-gradient(120deg,#e1f1f1,#f0f9f9 52%,#e1f2f2);
+}
+.inicio-sesion::before,.inicio-sesion::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    background: #087b831c;
+    border-radius: 50%;
+}
+.inicio-sesion::before { width: 28rem; height: 36rem; left: -17rem; bottom: -2rem; transform: rotate(34deg); box-shadow: 8rem 7rem 0 #087b8320; }
+.inicio-sesion::after { width: 24rem; height: 43rem; right: -13rem; top: -9rem; transform: rotate(43deg); box-shadow: -3rem 5rem 0 #087b8310; }
+.inicio-sesion .inicio-sesion-panel {
+    width: min(100%, 66rem);
+    margin: 0;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    border: 1px solid #dae9e9;
+    border-radius: var(--radio-escritorio);
+    background: var(--color-fondo);
+    box-shadow: 0 10px 34px #254d601e;
+}
+.inicio-sesion-arte {
+    display: flex;
+    align-items: end;
+    align-self: stretch;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    min-height: clamp(31rem, 72vh, 41rem);
+    border-radius: inherit;
+    overflow: hidden;
+    background: #10373e;
+    color: white;
+}
+.inicio-sesion-arte img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 44%; z-index:-2; }
+.inicio-sesion-arte::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,transparent 35%,#103d4366 59%,#0b333bf5 88%); }
+.inicio-sesion-arte-contenido { width:100%; padding:clamp(1.3rem, 3.5vw, 3rem); }
+.inicio-sesion .inicio-sesion-arte .marca { margin:0; }
+.inicio-sesion .inicio-sesion-arte .marca .marca-nombre { color:white; font-size:clamp(2rem, 3.5vw, 3rem); }
+.inicio-sesion-arte .marca b { color:#58bdc4; }
+.inicio-sesion-arte p { font-size:clamp(1.1rem, 2.1vw, 1.65rem);line-height:1.18;margin:.9rem 0 1.55rem; }
+.inicio-sesion-beneficios { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;padding:0;margin:0; }
+.inicio-sesion-beneficios li { display:grid;justify-items:center;gap:.45rem;text-align:center;font-size:.9rem;line-height:1.22; }
+.inicio-sesion-beneficios li + li { border-left:1px solid #ffffff40; }
+.inicio-sesion-beneficios svg { width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round; }
+.inicio-sesion .inicio-sesion-panel .acceso-tarjeta { align-self:center; width:min(100% - 3rem, 26rem); padding:1.6rem 0; }
+.inicio-sesion-ceja { color:var(--color-principal);text-transform:uppercase;letter-spacing:.105em;font-weight:700;font-size:.84rem;margin:0 0 .6rem; }
+.inicio-sesion .acceso-tarjeta h1 { font-size:clamp(1.85rem, 3.3vw, 2.65rem);letter-spacing:-.035em;margin:0 0 .83rem; }
+.inicio-sesion h1 span { color:var(--color-principal); }
+.inicio-sesion-intro { color:var(--color-texto-secundario);font-size:1rem;line-height:1.4;margin:0 0 1.25rem; }
+.inicio-sesion .acceso-formulario { gap:.4rem; }
+.inicio-sesion .acceso-etiqueta:not(:first-of-type) { margin-top:.6rem; }
+.inicio-sesion .campo-acceso { min-height:2.9rem;border:1px solid var(--color-borde);border-radius:13px;background:transparent; }
+.inicio-sesion .boton-primario { min-height:3.05rem;margin-top:.9rem;border-radius:13px; }
+.inicio-sesion .acceso-alternativa { display:flex;flex-wrap:wrap;gap:.3rem .65rem;justify-content:center;align-items:center;min-height:3.05rem;margin-top:1rem;background:var(--color-superficie); }
+.inicio-sesion .acceso-alternativa a { font-weight:700; }
+@media(max-width: 760px) {
+    .inicio-sesion { min-height:0; padding:1rem .75rem 1.35rem; }
+    .inicio-sesion .inicio-sesion-panel { grid-template-columns:minmax(0,1fr);width:min(100%,30rem);border-radius:var(--radio-movil); }
+    .inicio-sesion .inicio-sesion-panel .acceso-tarjeta { grid-row:1;width:100%;padding:1.2rem; }
+    .inicio-sesion .acceso-tarjeta > .marca { margin-bottom:.7rem; }
+    .inicio-sesion-arte { min-height:7.3rem;border-radius:0; }
+    .inicio-sesion-arte img { object-position: center 45%; }
+    .inicio-sesion-arte-contenido { padding:.8rem 1.2rem; }
+    .inicio-sesion-arte .marca,.inicio-sesion-beneficios { display:none; }
+    .inicio-sesion-arte p { margin:0;font-size:1rem; }
+    .inicio-sesion-intro { margin-bottom:.8rem; }
+}

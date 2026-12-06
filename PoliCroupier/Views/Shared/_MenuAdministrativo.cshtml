@@ -1,0 +1,92 @@
+@{
+    var admin = User.IsInRole("Administrador");
+    var moderador = User.IsInRole("Moderador");
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString();
+    var gestor = User.IsInRole("Gestor de Reputación");
+}
+<details class="pc-menu-adaptable pc-menu-trabajo panel-navegacion" open>
+    <summary>Herramientas de trabajo</summary>
+    <nav class="panel-menu" aria-label="Herramientas de trabajo">
+        @if (gestor && ViewData["EspacioReputacion"] is true)
+        {
+            <div class="panel-menu-grupo" role="group" aria-label="Gestión de reputación">
+                <span>Gestión de reputación</span>
+                <a asp-controller="Acceso" asp-action="Sesion" asp-route-reputacion="true" aria-current="@(controlador == "Acceso" ? "page" : null)"><partial name="_IconoNavegacion" model='"inicio"' />Resumen</a>
+                <a asp-controller="SupervisionReputacion" asp-action="Indice" aria-current="@(controlador == "SupervisionReputacion" ? "page" : null)"><partial name="_IconoCuenta" model='"estrella"' />Calificaciones y reseñas</a>
+                <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" aria-current="@(controlador == "Reportes" ? "page" : null)"><partial name="_IconoCuenta" model='"bandera"' />Reportes de reputación</a>
+                <a asp-controller="Controversias" asp-action="Indice" asp-route-bandeja="true" aria-current="@(controlador == "Controversias" ? "page" : null)"><partial name="_IconoCuenta" model='"dialogo"' />Controversias</a>
+            </div>
+            @if (admin || moderador)
+            {
+                <div class="panel-menu-grupo" role="group" aria-label="Otros espacios">
+                    <span>Otros espacios</span>
+                    @if (admin || moderador)
+                    {
+                        <a asp-controller="Acceso" asp-action="Sesion"><partial name="_IconoCuenta" model='"escudo"' />@(admin ? "Administración" : "Moderación")</a>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+        <a asp-controller="Acceso" asp-action="Sesion"><partial name="_IconoNavegacion" model='"inicio"' />Resumen</a>
+        @if (admin || moderador)
+        {
+            <div class="panel-menu-grupo" role="group" aria-label="Gestión de usuarios">
+                <span>Gestión de usuarios</span>
+                <a asp-controller="Identidad" asp-action="Indice" asp-route-bandeja="true"><partial name="_IconoCuenta" model='"identidad"' />Validaciones de identidad</a>
+                @if (admin)
+                {
+                    <a asp-controller="Cuentas" asp-action="Indice"><partial name="_IconoCuenta" model='"perfil"' />Usuarios y roles</a>
+                }
+            </div>
+        }
+        <div class="panel-menu-grupo" role="group" aria-label="Contenido y operaciones">
+            <span>Contenido y operaciones</span>
+            @if (admin || moderador)
+            {
+                <a asp-controller="RevisionComercial" asp-action="Indice" asp-route-bandeja="true"><partial name="_IconoCuenta" model='"revision"' />Revisión comercial</a>
+                <a asp-controller="Propuestas" asp-action="Indice"><partial name="_IconoCuenta" model='"mazo"' />Propuestas de sanción</a>
+            }
+            @if (admin)
+            {
+                <a asp-controller="Politicas" asp-action="Indice"><partial name="_IconoCuenta" model='"escudo"' />Políticas de sanciones</a>
+            }
+            @if (admin)
+            {
+                <a asp-controller="Operaciones" asp-action="Indice"><partial name="_IconoCuenta" model='"ajustes"' />Administrar operaciones</a>
+            }
+            <a asp-controller="Publicaciones" asp-action="Indice"><partial name="_IconoCuenta" model='"caja"' />Publicaciones simuladas</a>
+            @if (admin)
+            {
+                <a asp-controller="Deportes" asp-action="Indice" asp-route-administracion="true"><partial name="_IconoCuenta" model='"trofeo"' />Encuentros deportivos</a>
+            }
+        </div>
+        @if (moderador || gestor)
+        {
+            <div class="panel-menu-grupo" role="group" aria-label="Moderación y reputación">
+                <span>Moderación y reputación</span>
+                <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true"><partial name="_IconoCuenta" model='"bandera"' />@(moderador ? "Reportes" : "Reportes de reputación")</a>
+                @if (gestor)
+                {
+                    <a asp-controller="Acceso" asp-action="Sesion" asp-route-reputacion="true"><partial name="_IconoCuenta" model='"estrella"' />Gestión de reputación</a>
+                    <a asp-controller="Controversias" asp-action="Indice" asp-route-bandeja="true"><partial name="_IconoCuenta" model='"dialogo"' />Bandeja de controversias</a>
+                }
+                @if (moderador)
+                {
+                    <a asp-controller="Cumplimiento" asp-action="Casos"><partial name="_IconoCuenta" model='"revision"' />Casos de incumplimiento</a>
+                }
+            </div>
+        }
+        @if (admin)
+        {
+            <div class="panel-menu-grupo" role="group" aria-label="Control y análisis">
+                <span>Control y análisis</span>
+                <a asp-controller="Auditoria" asp-action="Indice"><partial name="_IconoCuenta" model='"revision"' />Auditoría</a>
+                <a asp-controller="Resumen" asp-action="Indice"><partial name="_IconoCuenta" model='"actividad"' />Reportes generales</a>
+            </div>
+        }
+        }
+        <a class="panel-volver-plataforma" asp-controller="Mercado" asp-action="Inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9M11 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-6"/></svg>Ir a la plataforma</a>
+    </nav>
+</details>

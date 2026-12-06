@@ -1,0 +1,241 @@
+@model PoliCroupier.Dominio.Reporte
+@{ Layout = ViewData["Responsable"] is true ? "_Panel" : "_Cuenta"; ViewData["Title"] = "Detalle del reporte"; }
+@{
+    var reputacion = ViewData["EspacioReputacion"] is true;
+    var ficha = ViewData["FichaDetalle"] as PoliCroupier.Controladores.FichaMiReporte;
+    var advertibles = ViewData["DestinatariosAdvertencia"] as IReadOnlyDictionary<string, string>;
+    var responsables = ViewData["DestinatariosAviso"] as IReadOnlyDictionary<string, string>;
+    var intercambios = (IEnumerable<PoliCroupier.Dominio.IntercambioInformacionReporte>)ViewData["Intercambios"]!;
+    var evidencias = (IEnumerable<PoliCroupier.Dominio.EvidenciaReporte>)ViewData["Evidencias"]!;
+    var solicitudPendiente = intercambios.Any(i => i.RespondidoEn is null && i.CerradoSinRespuestaEn is null);
+    var destinatariosHistoricos = ViewData["DestinatariosHistoricos"] as IReadOnlyDictionary<string, string>;
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime instante) => TimeZoneInfo.ConvertTimeFromUtc(instante, zona)
+        .ToString("d MMM yyyy · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX"));
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/detalle-reporte.css" asp-append-version="true">
+}
+<section class="pc-reporte seguimiento-operacion @(reputacion ? "reputacion-trabajo" : null)">
+@if (reputacion)
+{
+    <partial name="_EncabezadoAdministrativo" model='("Expediente de reputación", "Consulta el contenido reportado y documenta la revisión.", "estrella")' />
+    <p><a class="ui-secundario" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true">Volver a reportes de reputación</a></p>
+}
+@if (TempData["ConfirmacionReporte"] is string aviso) { <p class="ui-aviso" role="status">@aviso</p> }
+<div class="detalle-reporte-columnas">
+<div class="detalle-reporte-principal">
+<div class="seguimiento-tarjeta">
+<header class="pc-cabecera-pagina">
+    <h1>Reporte #@Model.ReporteId</h1>
+    <span class="ui-etiqueta" data-reputacion-estado="@Model.Estado">@(Model.Estado switch { 1 => "Pendiente", 2 => "En revisión", 3 => "Información solicitada", 4 => "Resuelto", _ => "Rechazado" })</span>
+</header>
+@if (ficha is not null)
+{
+    <h2>@(ficha.Elemento is { } elemento ? $"Reporte sobre {elemento}" : ficha.Motivo)</h2>
+    @if (ficha.Elemento is not null) { <p><strong>Motivo</strong> @ficha.Motivo</p> }
+    <p class="pc-texto-secundario">Presentado @ficha.Presentado.ToString("d MMM yyyy · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX")) · Ciudad de México</p>
+}
+<p>@Model.Descripcion</p>
+@if (ViewData["CasoRelacionado"] is string caso) { <p>@caso</p> }
+@if (Model.JustificacionCierre is not null) { <h2>Resolución</h2><p>@Model.JustificacionCierre</p> }
+</div>
+@if (ViewData["ContenidoReputacion"] is PoliCroupier.Controladores.ContenidoReputacion contenido)
+{
+    <section class="seguimiento-tarjeta reputacion-contenido">
+        <h2><partial name="_IconoCuenta" model='"estrella"' /> Calificación y reseña asociada</h2>
+        <dl class="reputacion-datos">
+            <div><dt>Calificación</dt><dd>@contenido.Estrellas de 5 · @(contenido.CalificacionOculta ? "Oculta" : "Visible")</dd></div>
+            <div><dt>Evaluador</dt><dd>@contenido.Autor</dd></div>
+            <div><dt>Evaluado</dt><dd>@contenido.Evaluado</dd></div>
+        </dl>
+        @if (contenido.Resena is not null)
+        {
+            <h3>Reseña <span class="ui-etiqueta">@(contenido.ResenaOculta ? "Oculta" : "Visible")</span></h3>
+            <blockquote>@contenido.Resena</blockquote>
+            @if (contenido.Respuesta is not null) { <h3>Respuesta del vendedor</h3><blockquote>@contenido.Respuesta</blockquote> }
+        }
+        else { <p class="pc-texto-secundario">Esta calificación no incluye reseña.</p> }
+    </section>
+}
+@if (ViewData["Responsable"] is true)
+{
+    <section class="seguimiento-tarjeta">
+    <h2>@if (reputacion) { <partial name="_IconoCuenta" model='"revision"' /> } Observaciones internas</h2>
+    @if (reputacion && !((IEnumerable<PoliCroupier.Dominio.ObservacionReporte>)ViewData["Observaciones"]!).Any())
+    { <p class="pc-texto-secundario">Aún no se han registrado observaciones.</p> }
+    @foreach (var observacion in (IEnumerable<PoliCroupier.Dominio.ObservacionReporte>)ViewData["Observaciones"]!)
+    {
+        <article class="panel-bloque">@if (reputacion) { <small>@Fecha(observacion.RegistradaEn)</small> }<p>@observacion.Texto</p></article>
+    }
+    @if (Model.Estado is 2 or 3)
+    {
+        <form class="panel-formulario" asp-action="Observar" asp-route-id="@Model.ReporteId" method="post">
+            <label>Observación <textarea name="texto" required maxlength="2000"></textarea></label>
+            <button class="boton-panel">Registrar observación</button>
+        </form>
+    }
+    @if (Model.Estado == 2 || intercambios.Any(i => i.UsuarioReportadoDestinatarioId is not null && i.RespondidoEn is null && i.CerradoSinRespuestaEn is null))
+    {
+        <h2>@if (reputacion) { <partial name="_IconoCuenta" model='"mazo"' /> } Resolver reporte</h2>
+        <form data-confirmacion="¿Quieres confirmar la resolución de este reporte?" class="panel-formulario" asp-action="Cerrar" asp-route-id="@Model.ReporteId" method="post">
+            <label>Resolución <select name="medida">
+                <option value="0">Rechazar reporte</option>
+                @if (Model.PublicacionReportadaId != null) { <option value="2">Ocultar publicación</option> }
+                @if (Model.ResenaReportadaId != null) { <option value="3">Ocultar reseña</option> }
+                @if (Model.CalificacionReportadaId != null) { <option value="4">Ocultar calificación</option> }
+            </select></label>
+            <label>Justificación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+            <button class="boton-primario">Confirmar resolución</button>
+        </form>
+        @if (advertibles is { Count: > 0 })
+        {
+            <details class="panel-bloque">
+                <summary>Aplicar advertencia</summary>
+                <form data-confirmacion="¿Quieres cerrar el reporte con una advertencia?" class="panel-formulario" asp-action="Cerrar" asp-route-id="@Model.ReporteId" method="post">
+                    <input type="hidden" name="medida" value="1">
+                    @if (advertibles.Count == 1)
+                    {
+                        <p><strong>Destinatario</strong> @advertibles.Values.Single()</p>
+                    }
+                    else
+                    {
+                        <label>Destinatario
+                            <select name="destinatarioAdvertencia" required>
+                                <option value="">Selecciona a un participante</option>
+                                @foreach (var candidato in advertibles) { <option value="@candidato.Key">@candidato.Value</option> }
+                            </select>
+                        </label>
+                    }
+                    <label>Justificación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+                    <button class="boton-primario">Aplicar advertencia</button>
+                </form>
+            </details>
+        }
+    }
+    </section>
+}
+<section class="seguimiento-tarjeta">
+<h2>@if (reputacion) { <partial name="_IconoCuenta" model='"dialogo"' /> } Solicitudes de información</h2>
+@if (ViewData["Denunciante"] is true && Model.Estado == 3)
+{ <p class="ui-aviso" role="status"><strong>Se necesita información adicional.</strong> Lee la solicitud y envía tu respuesta.</p> }
+@if (!intercambios.Any()) { <p>Por ahora no hay solicitudes de información adicional.</p> }
+@foreach (var intercambio in intercambios)
+{
+    <article class="panel-bloque">
+        <p><strong>Solicitada</strong> @Fecha(intercambio.SolicitadoEn)</p>
+        @if (intercambio.UsuarioReportadoDestinatarioId is string idDestinatario)
+        {
+            <p><strong>Solicitud al reportado</strong> · @(intercambio.CerradoSinRespuestaEn is not null ? "Cerrada sin respuesta" : intercambio.RespondidoEn is not null ? "Respondida" : "Pendiente")</p>
+            @if (destinatariosHistoricos?.TryGetValue(idDestinatario, out var nombreDestinatario) == true)
+            { <p>Destinatario: @nombreDestinatario</p> }
+        }
+        <p>@intercambio.DatosSolicitados</p>
+        @if (ViewData["Responsable"] is true) { <p>@intercambio.JustificacionSolicitud</p> }
+        @if (intercambio.RespondidoEn is DateTime respondido) { <p><strong>Respuesta · @Fecha(respondido)</strong></p><p>@intercambio.TextoRespuesta</p> }
+        else if (ViewData["Denunciante"] is true && Model.Estado == 3)
+        {
+            <form class="panel-formulario" asp-action="Responder" asp-route-id="@Model.ReporteId" asp-route-numero="@intercambio.NumeroIntercambio" method="post" enctype="multipart/form-data">
+                <label>Información adicional <textarea name="respuesta" maxlength="2000"></textarea></label>
+                <label>Evidencias opcionales <input name="archivos" type="file" multiple accept=".jpg,.jpeg,.png,.pdf"></label>
+                <button class="boton-panel">Enviar respuesta</button>
+            </form>
+        }
+    </article>
+}
+@if (ViewData["Responsable"] is true && Model.Estado == 2 && !solicitudPendiente)
+{
+    <p>La solicitud se enviará a <strong>@ViewData["NombreDenunciante"]</strong>, quien presentó este reporte.</p>
+    <form class="panel-formulario" asp-action="Solicitar" asp-route-id="@Model.ReporteId" method="post">
+        <label>Información requerida <textarea name="datos" required maxlength="2000"></textarea></label>
+        <label>Justificación <textarea name="justificacion" required maxlength="2000"></textarea></label>
+        <button class="boton-panel">Solicitar información</button>
+    </form>
+}
+@if (!solicitudPendiente && ViewData["DestinatariosSolicitud"] is IReadOnlyDictionary<string, string> elegibles && elegibles.Count > 0)
+{
+    <details class="panel-bloque">
+        <summary>Solicitar información al reportado</summary>
+        <p>Reporte #@Model.ReporteId · @ficha?.Tipo. Envía únicamente la información necesaria. La solicitud es privada.</p>
+        <form class="panel-formulario" asp-action="Solicitar" asp-route-id="@Model.ReporteId" method="post">
+            <label>Destinatario
+                <select name="destinatarioReportado" required>
+                    <option value="">Selecciona una cuenta vinculada</option>
+                    @foreach (var cuenta in elegibles) { <option value="@cuenta.Key">@cuenta.Value</option> }
+                </select>
+            </label>
+            <label>Solicitud <textarea name="datos" required maxlength="2000"></textarea></label>
+            <input type="hidden" name="justificacion" value="Solicitud de contraste durante la revisión.">
+            <a class="ui-secundario" asp-action="Detalle" asp-route-id="@Model.ReporteId">Cancelar</a>
+            <button class="boton-primario">Enviar solicitud</button>
+        </form>
+    </details>
+}
+</section>
+
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+<section class="seguimiento-tarjeta">
+<h2>@if (reputacion) { <partial name="_IconoCuenta" model='"caja"' /> } Evidencias</h2>
+@if (!evidencias.Any()) { <p>No hay archivos adjuntos a este reporte.</p> }
+<ul class="detalle-reporte-evidencias">
+@foreach (var archivo in evidencias)
+{
+    var extension = archivo.FormatoValidado switch { 1 => "jpg", 2 => "png", _ => "pdf" };
+    <li>
+        @if (archivo.FormatoValidado is 1 or 2)
+        {
+            <a asp-action="Evidencia" asp-route-id="@archivo.EvidenciaId" asp-route-vista="true" target="_blank" rel="noopener">
+                <img src="@Url.Action("Evidencia", new { id = archivo.EvidenciaId, vista = true })" alt="Ampliar evidencia @archivo.PosicionEvidencia" loading="lazy">
+            </a>
+        }
+        else { <partial name="_IconoCuenta" model='"revision"' /> }
+        <div><strong>Evidencia @archivo.PosicionEvidencia.@extension</strong>
+        <small>@(archivo.NumeroIntercambio is int numero ? $"Respuesta {numero}" : "Reporte inicial") · @((archivo.TamanoArchivo / 1024d).ToString("0.##")) KB</small>
+        <a class="ui-secundario" asp-action="Evidencia" asp-route-id="@archivo.EvidenciaId">Descargar</a></div>
+    </li>
+}
+</ul>
+</section>
+
+@if (ViewData["Responsable"] is true)
+{
+    <section class="seguimiento-tarjeta">
+    <h2>@if (reputacion) { <partial name="_IconoCuenta" model='"dialogo"' /> } Aviso entre responsables</h2>
+    @if (responsables is { Count: > 0 })
+    {
+        <form class="panel-formulario" asp-action="Avisar" asp-route-id="@Model.ReporteId" method="post">
+            <label>Destinatario
+                <select name="destinatario" required>
+                    <option value="">Selecciona una cuenta responsable</option>
+                    @foreach (var candidato in responsables)
+                    {
+                        <option value="@candidato.Key">@candidato.Value · @ViewData["RolAviso"]</option>
+                    }
+                </select>
+            </label>
+            <label>Mensaje <textarea name="texto" required maxlength="2000"></textarea></label>
+            <button class="boton-panel">Enviar aviso</button>
+        </form>
+    }
+    else { <p>No hay otra cuenta habilitada con el rol @ViewData["RolAviso"]. La revisión del reporte puede continuar.</p> }
+    </section>
+}
+</div>
+<aside class="seguimiento-tarjeta detalle-reporte-seguimiento">
+    <h2>Seguimiento</h2>
+    @if (ficha is not null)
+    {
+        <p><strong>Área responsable</strong><br>@ficha.Area</p>
+        @if (ficha.Actualizado is DateTime actualizada)
+        { <p><strong>Última actualización</strong><br>@actualizada.ToString("d MMM yyyy · HH:mm")</p> }
+    }
+    <p>@(Model.Estado switch { 1 => "El reporte espera a un responsable.", 2 => "El responsable está revisando el reporte.", 3 => "La revisión espera información adicional.", _ => "La revisión ya terminó." })</p>
+    <ol class="pc-linea-operacion">
+        <li data-hecho="sí"><strong>Presentado</strong><small>@Fecha(Model.RegistradoEn)</small></li>
+        @if (Model.TomadoEn is DateTime tomado) { <li data-hecho="sí"><strong>Tomado para revisión</strong><small>@Fecha(tomado)</small></li> }
+        @if (Model.CerradoEn is DateTime cerrado) { <li data-hecho="sí"><strong>Reporte cerrado</strong><small>@Fecha(cerrado)</small></li> }
+    </ol>
+</aside>
+</div>
+</section>

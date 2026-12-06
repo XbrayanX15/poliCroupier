@@ -1,0 +1,16 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 148">
+  <defs>
+    <linearGradient id="papel" x2="0" y2="1"><stop stop-color="#f8fcfc"/><stop offset="1" stop-color="#d7eeee"/></linearGradient>
+    <linearGradient id="sobre" x2="1" y2="1"><stop stop-color="#b7e4e4"/><stop offset="1" stop-color="#79c9cb"/></linearGradient>
+  </defs>
+  <path fill="#d1eded" d="M5 77c0-38 45-63 82-63 34 0 53 28 81 32 27 4 56-6 76 14 38 38-6 73-55 73H67C29 133 5 113 5 77Z"/>
+  <path fill="#56b9bd" d="m55 75 69-55a14 14 0 0 1 18 0l69 55-78 53Z"/>
+  <rect x="70" y="39" width="126" height="74" rx="10" fill="url(#papel)"/>
+  <g fill="none" stroke="#087b83" stroke-width="2.8" stroke-linecap="round">
+    <path id="marca" d="M133 59v13m-6-10 12 7m-12 0 12-7"/>
+    <use href="#marca" x="-38"/><use href="#marca" x="-19"/><use href="#marca" x="19"/><use href="#marca" x="38"/>
+  </g>
+  <path fill="url(#sobre)" d="M55 75l78 40 78-40v58a7 7 0 0 1-7 7H62a7 7 0 0 1-7-7Z"/>
+  <path fill="#75c4c7" d="m58 138 66-38a18 18 0 0 1 18 0l66 38-4 2H62Z"/>
+  <path d="M190 17V6m18 11 8-14m4 28 14-7" fill="none" stroke="#43aeb2" stroke-width="5" stroke-linecap="round"/>
+</svg>

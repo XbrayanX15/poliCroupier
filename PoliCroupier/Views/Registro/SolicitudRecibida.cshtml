@@ -1,0 +1,21 @@
+﻿@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "¡Bienvenido a Poli Croupier!";
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/verificar-acceso.css" asp-append-version="true">
+}
+<section class="verificar-acceso bienvenida-registro">
+    <section class="verificar-tarjeta" aria-labelledby="titulo-bienvenida">
+        <img class="verificar-sobre" src="~/img/bienvenida-sobre.svg" asp-append-version="true" alt="">
+        <div class="verificar-marca"><partial name="_Marca" /></div>
+        <h1 id="titulo-bienvenida">¡Bienvenido a Poli Croupier!</h1>
+        <p class="bienvenida-texto">Para continuar, inicia sesión con tu correo electrónico y contraseña. Te enviaremos un código de acceso de seis dígitos para verificar tu acceso.</p>
+        <div class="bienvenida-aviso">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+            <p>Una vez que inicies sesión, podrás consultar el estado de tu verificación de identidad desde tu perfil.</p>
+        </div>
+        <a class="boton-primario bienvenida-iniciar" asp-controller="Acceso" asp-action="Inicio" asp-route-returnUrl="@ViewData["Retorno"]">Iniciar sesión</a>
+        <a class="verificar-volver bienvenida-inicio" asp-controller="Mercado" asp-action="Inicio">Volver al inicio</a>
+    </section>
+</section>

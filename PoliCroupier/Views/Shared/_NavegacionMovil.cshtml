@@ -1,0 +1,11 @@
+﻿@{ var sesion = User.Identity?.IsAuthenticated == true; }
+<nav class="pc-nav-movil liquid-glass" aria-label="Navegación móvil">
+    <a asp-controller="Mercado" asp-action="Inicio"><partial name="_IconoNavegacion" model='"inicio"' />Inicio</a>
+    <a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="2" data-contexto="explorar"><partial name="_IconoNavegacion" model='"buscar"' />Explorar</a>
+    @if (!sesion || User.IsInRole("Vendedor"))
+    {
+        <a asp-controller="Mercado" asp-action="Publicar"><partial name="_IconoNavegacion" model='"publicar"' />Publicar</a>
+    }
+    <a asp-controller="Deportes" asp-action="Indice" data-contexto="deportes"><partial name="_IconoNavegacion" model='"deportes"' />Apuestas</a>
+    <a asp-controller="Reputacion" asp-action="Perfil"><partial name="_IconoNavegacion" model='"cuenta"' />@(sesion ? "Perfil" : "Mi cuenta")</a>
+</nav>

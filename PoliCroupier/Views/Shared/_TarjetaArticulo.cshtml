@@ -1,0 +1,17 @@
+﻿@model PoliCroupier.Controladores.FichaArticulo
+<article class="mercado-tarjeta">
+    <a class="pc-enlace-foto" asp-controller="Mercado" asp-action="Articulo" asp-route-id="@Model.Articulo.ArticuloId" aria-label="@Model.Articulo.Publicacion.Titulo"><partial name="_FotoArticulo" model='(Model.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = Model.Articulo.ArticuloId }), Model.Articulo.Publicacion.Titulo)' /></a>
+    <div class="mercado-cuerpo">
+        @{ var importe = Model.PujaActual ?? Model.Subasta?.PrecioInicial ?? Model.Articulo.Precio; }
+        <span class="mercado-etiqueta @(Model.Subasta is null ? Model.PendienteDePago || Model.PendienteDeConfirmacion ? "comercio-pago" : Model.Vendido ? "comercio-vendido" : "comercio-disponible" : null)">@(Model.Subasta?.Estado switch { 2 => "Adjudicada", 3 => "Sin pujas", 4 => "Cancelada", 1 => "Subasta", _ => Model.PendienteDePago ? "Pendiente de pago" : Model.PendienteDeConfirmacion ? "Pendiente de confirmación" : Model.Vendido ? "Vendido" : "Disponible" })</span>
+        <h3><a asp-controller="Mercado" asp-action="Articulo" asp-route-id="@Model.Articulo.ArticuloId">@Model.Articulo.Publicacion.Titulo</a></h3>
+        <p>@Model.Vendedor · @Model.Articulo.Categoria.Nombre</p>
+        @if (importe is decimal precio) { <strong>@precio.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("es-MX")) MXN</strong> }
+        @if (Model.Subasta is { Estado: 1 } subasta)
+        {
+            var fechaLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(subasta.CierraEn, DateTimeKind.Utc),
+                TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City"));
+            <p class="pc-texto-secundario">@(subasta.CierraEn > DateTime.UtcNow ? "Cierra" : "Cerró") @fechaLocal.ToString("d MMM · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))</p>
+        }
+    </div>
+</article>

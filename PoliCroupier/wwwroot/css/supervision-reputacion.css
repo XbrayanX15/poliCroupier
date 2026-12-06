@@ -1,0 +1,67 @@
+.supervision-indicadores, .supervision-filtros, .supervision-contexto, .supervision-detalle { display:grid; gap:.8rem; }
+.supervision-indicadores { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)); margin:.85rem 0; }
+.supervision-indicadores > div, .supervision-filtros { padding:.9rem; border:1px solid #d8e0e3; border-radius:14px; background:#f8fcfc; box-shadow:0 4px 12px #254d600d; }
+.supervision-indicadores dt { color:#254d60; }
+.supervision-indicadores dd { margin:.25rem 0 0; font-size:1.55rem; font-weight:bold; color:#087b83; }
+.supervision-filtros { grid-template-columns:repeat(auto-fit,minmax(min(100%,11.5rem),1fr)); align-items:end; }
+.supervision-filtros label { display:grid; gap:.35rem; font-size:.92rem; font-weight:bold; min-width:0; }
+.supervision-filtros :is(input, select) { min-width:0; width:100%; min-height:2.6rem; font-weight:normal; }
+.supervision-filtros .validation-summary-valid { display:none; }
+.supervision-filtros .validation-summary-errors { grid-column:1/-1; color:#6c3130; }
+.supervision-filtro-acciones, .supervision-paginacion, .supervision-estados { display:flex; gap:.55rem; align-items:center; flex-wrap:wrap; }
+.supervision-filtro-acciones { grid-column:1/-1; justify-content:flex-end; }
+.supervision-resultados { margin:0; font-size:1.25rem; }
+.supervision-fila header h3 { margin:0; font-size:1.06rem; }
+.supervision-estrellas { color:#865600; font-size:1.22rem; white-space:nowrap; }
+.supervision-estrella-vacia { color:#666; }
+.supervision-estado { background:#e5f0f0; color:#254d60; border-radius:1rem; padding:.22rem .55rem; font-size:.85rem; }
+.supervision-visible { background:#d5f3e3; color:#175135; }
+.supervision-oculta { background:#fbefcd; color:#654300; }
+.supervision-contexto { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); align-items:center; margin:.65rem 0; }
+.supervision-persona { display:flex; align-items:center; gap:.5rem; min-width:0; }
+.supervision-persona span:not(.supervision-avatar), .supervision-operacion span { color:#254d60; font-size:.84rem; }
+.supervision-persona strong, .supervision-operacion :is(span,strong,small) { display:block; }
+.supervision-avatar { flex:none; display:grid; place-items:center; width:2.35rem; height:2.35rem; border-radius:50%; background:#e5f0f0; color:#07565e; font-weight:bold; }
+.supervision-pie { display:flex; align-items:center; justify-content:space-between; gap:.65rem; border-top:1px solid #d8e0e3; padding-top:.5rem; }
+.supervision-pie p { margin:.1rem 0; }
+.supervision-pie a { flex:none; }
+.supervision-paginacion { justify-content:center; }
+.supervision-detalle { grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start; }
+.supervision-texto { white-space:pre-wrap; }
+@media(max-width:900px) { .supervision-detalle { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:550px) { .supervision-pie { flex-wrap:wrap; } .supervision-filtro-acciones > * { flex:1 1 auto; text-align:center; } }
+
+
+.supervision-controles { position:relative; --supervision-reserva:9.5rem; }
+.supervision-busqueda { display:flex; gap:.45rem; padding-inline-end:var(--supervision-reserva); align-items:stretch; }
+.supervision-campo-busqueda { position:relative; flex:1 1 auto; min-width:0; margin:0; }
+.supervision-campo-busqueda svg { position:absolute; width:1.1rem; height:1.1rem; top:50%; left:.7rem; transform:translateY(-50%); color:#254d60; pointer-events:none; }
+.supervision-campo-busqueda input { width:100%; min-width:0; min-height:2.65rem; padding-inline-start:2.25rem; }
+.supervision-busqueda button, .supervision-desplegable summary { min-height:2.65rem; }
+.supervision-desplegable summary { position:absolute; inset:0 0 auto auto; display:flex; align-items:center; justify-content:center; gap:.4rem; cursor:pointer; list-style:none; }
+.supervision-desplegable summary::-webkit-details-marker { display:none; }
+.supervision-desplegable summary svg { width:1rem; height:1rem; flex:none; }
+.supervision-desplegable[open] summary { background:#e5f0f0; border-color:#087b83; }
+.supervision-desplegable[open] .supervision-filtro-chevron { transform:rotate(180deg); }
+.supervision-desplegable .supervision-filtros { margin-top:.6rem; }
+.supervision-filtro-contador { min-width:1.3rem; text-align:center; background:#e5f0f0; border:1px solid #c6dedf; border-radius:1rem; font-size:.78rem; }
+.supervision-fechas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; grid-column:1/-1; max-width:25rem; min-width:0; border:0; margin:0; padding:0; }
+.supervision-fechas legend { font-size:.88rem; font-weight:bold; padding:0; margin-bottom:.35rem; }
+.supervision-activos { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem .5rem; margin-top:.55rem; }
+.supervision-chip { display:inline-flex; align-items:center; gap:.4rem; min-height:2rem; padding:.1rem .55rem; border-radius:1rem; background:#e5f0f0; color:#254d60; text-decoration:none; font-size:.88rem; }
+.supervision-chip span { font-size:1.08rem; }
+.supervision-chip:hover, .supervision-chip:focus-visible { background:#ccebed; }
+.supervision-restablecer { color:#07565e; font-size:.88rem; }
+.supervision-cabecera-resultados { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem .75rem; margin:.7rem 0 .55rem; }
+.supervision-orden, .supervision-orden label { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; }
+.supervision-orden select { min-width:0; min-height:2.3rem; width:auto; }
+@media (max-width:550px) {
+    .supervision-controles { --supervision-reserva:8.25rem; }
+    .supervision:has(.supervision-controles) .supervision-indicadores { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .supervision-busqueda button, .supervision-desplegable summary { padding-inline:.45rem; font-size:.86rem; }
+    .supervision-desplegable summary { gap:.26rem; }
+    .supervision-desplegable summary svg { width:.85rem; height:.85rem; }
+    .supervision-campo-busqueda input { padding-inline-start:.55rem; }
+    .supervision-campo-busqueda svg { display:none; }
+    .supervision-orden { width:100%; justify-content:space-between; }
+}

@@ -1,0 +1,8 @@
+﻿@model PoliCroupier.Presentacion.CalificacionSupervisada
+<div class="supervision-estados">
+    <span class="supervision-estrellas" role="img" aria-label="@($"{Model.Estrellas} de 5 estrellas")">
+        <span aria-hidden="true">@(new string('★', Model.Estrellas))<span class="supervision-estrella-vacia">@(new string('☆', 5 - Model.Estrellas))</span></span>
+    </span>
+    <span class="supervision-estado @(Model.CalificacionOculta ? "supervision-oculta" : "supervision-visible")">@(Model.CalificacionOculta ? "Calificación oculta" : "Calificación visible")</span>
+    <span class="supervision-estado @(Model.ResenaId is null ? "" : Model.CalificacionOculta || Model.ResenaOcultaIndependiente ? "supervision-oculta" : "supervision-visible")">@Model.EstadoResena</span>
+</div>

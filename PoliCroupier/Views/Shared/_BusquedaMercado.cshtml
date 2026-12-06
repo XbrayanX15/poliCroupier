@@ -1,0 +1,6 @@
+﻿@model byte
+<form class="pc-buscar" asp-controller="Mercado" asp-action="Catalogo" method="get" role="search" aria-label="Buscar en el catálogo">
+    <input type="hidden" name="modalidad" value="@Model">
+    <button type="submit" aria-label="Buscar artículos"><partial name="_IconoNavegacion" model='"buscar"' /></button>
+    <input type="search" name="buscar" maxlength="150" placeholder="Buscar artículos" aria-label="Título del artículo">
+</form>

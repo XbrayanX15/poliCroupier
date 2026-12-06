@@ -1,0 +1,34 @@
+﻿@{ Layout = "_Identidad"; var sesion = User.Identity?.IsAuthenticated == true; var modalidadBusqueda = ViewData["Modalidad"] is byte modalidad ? modalidad : (byte)1; }
+@section Estilos {
+    <link rel="stylesheet" href="~/css/mercado.css" asp-append-version="true">
+    @await RenderSectionAsync("Estilos", required: false)
+}
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }
+<a class="ui-salto" href="#contenido-principal">Saltar al contenido</a>
+<header class="mercado-cabecera">
+    <a asp-controller="Mercado" asp-action="Inicio" class="mercado-marca"><partial name="_Marca" /></a>
+    <nav aria-label="Navegación principal" data-modalidad="@ViewData["ModalidadNavegacion"]">
+        <a asp-controller="Mercado" asp-action="Inicio">Inicio</a>
+        <a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="1" data-contexto="mercado">Mercado</a>
+        <a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="2" data-contexto="subastas">Subastas</a>
+        <a asp-controller="Deportes" asp-action="Indice" data-contexto="deportes">Apuestas</a>
+    </nav>
+    <partial name="_BusquedaMercado" model="modalidadBusqueda" />
+    <div class="pc-navegacion-acciones">
+        @if (User.IsInRole("Vendedor"))
+        {
+            <a class="pc-publicar" asp-action="Publicar" asp-controller="Mercado">Publicar artículo</a>
+        }
+        @if (sesion)
+        {
+            <partial name="_MenuCuenta" model="false" />
+        }
+        else
+        {
+            <a class="pc-entrada" asp-controller="Acceso" asp-action="Inicio">Iniciar sesión</a>
+            <a class="boton-primario pc-registro" asp-controller="Registro" asp-action="Inicio">Registrarse</a>
+        }
+    </div>
+</header>
+<main id="contenido-principal" tabindex="-1" class="mercado-contenido">@RenderBody()</main>
+<partial name="_NavegacionMovil" />

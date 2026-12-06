@@ -1,0 +1,35 @@
+@model PoliCroupier.Dominio.Usuario
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Cuenta";
+    string[] verificacion = ["Pendiente", "Verificado", "Rechazado"];
+    var roles = (IEnumerable<string>)ViewData["Roles"]!;
+    var asignados = (IEnumerable<string>)ViewData["RolesAsignados"]!;
+    var personal = asignados.Any(PoliCroupier.Servicios.CompatibilidadRoles.EsPersonal);
+}
+<partial name="_EncabezadoAdministrativo" model='(Model.NombreVisible, "Consulta la cuenta y administra su estado y sus roles.", "perfil")' />
+<p>@Model.Email</p>
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+<div class="panel-bloque">
+    <h2>Estado de cuenta</h2>
+    <form class="panel-filtros" method="post" asp-action="Cambiar" asp-route-id="@Model.Id">
+        <input type="hidden" name="accion" value="cuenta">
+        <label>Estado <select name="estado"><option value="1" selected="@(Model.EstadoCuenta == 1)">Habilitada</option><option value="0" selected="@(Model.EstadoCuenta == 0)">Deshabilitada</option></select></label>
+        <button class="boton-panel">Guardar estado</button>
+    </form>
+</div>
+<div class="panel-bloque">
+    <h2>Verificación de identidad</h2>
+    <p>@verificacion[Model.EstadoVerificacion]</p>
+    <a class="boton-panel" asp-controller="Identidad" asp-action="Indice" asp-route-bandeja="true">Consultar expedientes</a>
+</div>
+<div class="panel-bloque">
+    <h2>Roles</h2>
+    <p>@string.Join(", ", asignados)</p>
+    @if (personal) { <p class="pc-texto-secundario">Los roles comerciales no pueden asignarse a cuentas del personal.</p> }
+    <form class="panel-filtros" method="post" asp-action="Cambiar" asp-route-id="@Model.Id">
+        <label>Rol <select name="rol">@foreach (var rol in roles) { <option>@rol</option> }</select></label>
+        <button class="boton-panel" name="accion" value="asignar">Asignar</button>
+        <button class="boton-panel" name="accion" value="retirar">Retirar</button>
+    </form>
+</div>

@@ -1,0 +1,39 @@
+﻿.acceso {
+    --primario: var(--color-titulo);
+    --secundario: var(--color-principal);
+    --acento: var(--color-principal);
+    --superficie: #eeebec;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem .75rem;
+    background: #fff;
+    color: var(--color-titulo);
+}
+.acceso-tarjeta {
+    align-self: center;
+    justify-self: center;
+    width: min(100% - 3rem, 24rem);
+    padding: 2.4rem 0;
+}
+.acceso .marca { margin-bottom: 1.5rem; }
+.acceso-tarjeta h1 { font: 700 clamp(1.5rem, 2.65vw, 2rem)/1.2 var(--contenido); margin: 0 0 1.35rem; letter-spacing: -.035em; }
+.acceso-formulario { display: grid; gap: .55rem; }
+.acceso-formulario > label:not(.acceso-etiqueta) { font-size: .84rem; }
+.acceso-etiqueta { font-weight: 600; font-size: .88rem; margin-top: .25rem; }
+.campo-acceso { display: flex; align-items: center; gap: .65rem; border: 1px solid #d8d4d6; border-radius: .35rem; padding: 0 .7rem; min-height: 2.85rem; background: #fff; }
+.campo-acceso:focus-within { outline: 2px solid var(--color-principal); outline-offset: 1px; }
+.campo-acceso svg { width: 1.08rem; height: 1.08rem; flex: none; color: #494449; }
+.campo-acceso input { width: 100%; min-width: 0; border: 0; outline: 0; padding: .6rem 0; background: transparent; font: inherit; color: inherit; }
+.campo-acceso input:focus-visible { outline: 0; }
+.campo-acceso button { border: 0; background: transparent; color: inherit; padding: .4rem; cursor: pointer; display: grid; place-items: center; }
+.acceso .boton-primario { color: white; background: var(--color-principal); border-radius: .35rem; padding: .75rem 1rem; margin-top: .4rem; }
+.acceso .boton-primario:hover { background: var(--color-titulo); }
+.aviso-acceso, .acceso-alternativa { font-size: .86rem; color: #534c51; margin: 0; }
+.aviso-acceso[role=status] { color: var(--color-principal); }
+.acceso-alternativa { margin-top: 1.4rem; text-align: center; }
+.acceso a:not(.boton-primario) { color: var(--color-principal); text-underline-offset: .18em; }
+@media (max-width: 760px) {
+    .acceso { grid-template-columns: minmax(0, 1fr); min-height: 100svh; }
+    .acceso-tarjeta { align-self: start; width: min(100% - 1.5rem, 30rem); padding: 2rem 0; }
+}

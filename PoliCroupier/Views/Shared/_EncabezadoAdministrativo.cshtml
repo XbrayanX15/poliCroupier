@@ -1,0 +1,6 @@
+﻿@model (string Titulo, string Descripcion, string Icono)
+<header class="resumen-admin-banner admin-apartado-banner">
+    <h1>@Model.Titulo</h1>
+    <p>@Model.Descripcion</p>
+    <span class="admin-apartado-ilustracion" aria-hidden="true"><partial name="_IconoCuenta" model="Model.Icono" /></span>
+</header>

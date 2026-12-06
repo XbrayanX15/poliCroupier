@@ -1,0 +1,59 @@
+@model IReadOnlyList<PoliCroupier.Controladores.NotificacionMostrada>
+@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = "Centro de notificaciones";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+    <header class="seguimiento-banner"><h1>Centro de notificaciones</h1><p>Consulta los avisos de tus operaciones, reportes y revisiones.</p></header>
+    @{
+        var sinLeer = ViewData["SinLeer"] is true;
+        var leidas = ViewData["Leidas"] is true;
+        var totalLeidas = ViewData["TotalLeidas"] as int? ?? 0;
+        var totalSinLeer = ViewData["TotalSinLeer"] as int? ?? 0;
+        var individual = ViewData["AvisoIndividual"] is true;
+    }
+    @if (!individual)
+    {
+        <div class="ui-acciones pc-avisos-filtros">
+            <nav class="ui-acciones" aria-label="Filtrar notificaciones">
+                <a class="ui-secundario" asp-action="Indice" aria-current="@(!sinLeer && !leidas ? "page" : null)">Todas · @(totalLeidas + totalSinLeer)</a>
+                <a class="ui-secundario" asp-action="Indice" asp-route-sinLeer="true" aria-current="@(sinLeer ? "page" : null)">Sin leer · @totalSinLeer</a>
+                <a class="ui-secundario" asp-action="Indice" asp-route-leidas="true" aria-current="@(leidas ? "page" : null)">Leídas · @totalLeidas</a>
+            </nav>
+            <form asp-action="Leer" method="post"><input type="hidden" name="sinLeer" value="@sinLeer.ToString().ToLowerInvariant()"><input type="hidden" name="leidas" value="@leidas.ToString().ToLowerInvariant()"><button class="ui-secundario">Marcar todas como leídas</button></form>
+        </div>
+    }
+    @if (ViewData["AvisoIndividual"] is true)
+    { <p><a class="ui-secundario" asp-action="Indice">Ver todas las notificaciones</a></p> }
+    @if (Model.Count == 0)
+    { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("◎", "Aún no tienes notificaciones", "Los avisos de tus operaciones, reportes y revisiones aparecerán aquí.", "Mercado", "Actividad", "Volver a Mi actividad")' /> }
+    @foreach (var aviso in Model)
+    {
+        <article class="seguimiento-tarjeta pc-aviso-fila" id="aviso-@aviso.Folio" data-aviso-sin-leer="@(aviso.FechaLectura is null ? "true" : null)">
+            <span class="pc-aviso-icono pc-aviso-icono--@aviso.Icono"><partial name="_IconoCuenta" model="@aviso.Icono" /></span>
+            <div>
+                <h2>@aviso.Titulo</h2>
+                @if (aviso.FechaLectura is null)
+                { <span class="ui-etiqueta">Sin leer</span> }
+                <time datetime="@DateTime.SpecifyKind(aviso.Fecha, DateTimeKind.Utc).ToString("O")">@TimeZoneInfo.ConvertTimeFromUtc(aviso.Fecha, zona).ToString("d MMM yyyy · HH:mm", cultura)</time>
+                <p>@(aviso.Mensaje ?? "Hay una actualización en tu cuenta.")</p>
+                @if (aviso.Operacion is int operacion)
+                { <a class="ui-secundario" asp-controller="Operaciones" asp-action="Detalle" asp-route-id="@operacion">Consultar operación</a> }
+                @if (aviso.SolicitudReporte is int reporte)
+                { <a class="ui-secundario" asp-controller="Reportes" asp-action="SolicitudesModeracion" asp-route-id="@reporte" asp-route-numero="@aviso.NumeroSolicitud">Consultar solicitud</a> }
+                @if (!individual || aviso.FechaLectura is null)
+                {
+                    <form class="ui-acciones" asp-action="Leer" asp-route-id="@aviso.Folio" method="post">
+                        <input type="hidden" name="sinLeer" value="@sinLeer.ToString().ToLowerInvariant()"><input type="hidden" name="leidas" value="@leidas.ToString().ToLowerInvariant()">
+                        @if (!individual) { <button class="ui-secundario" name="abrir" value="true">Ver detalles</button> }
+                        @if (aviso.FechaLectura is null) { <button class="ui-secundario">Marcar como leída</button> }
+                    </form>
+                }
+            </div>
+        </article>
+    }
+    @if (ViewData["Siguiente"] is int siguiente) { <a class="ui-pagina" asp-route-antesDe="@siguiente" asp-route-sinLeer="@sinLeer" asp-route-leidas="@leidas">Página siguiente</a> }
+</section>

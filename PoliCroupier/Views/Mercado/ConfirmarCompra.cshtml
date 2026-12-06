@@ -1,0 +1,32 @@
+﻿@model PoliCroupier.Controladores.FichaArticulo
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Confirmar compra simulada";
+    var articulo = Model.Articulo;
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+    <header class="seguimiento-banner">
+        <h1>Confirma tu compra simulada</h1>
+        <p>Revisa el artículo y el importe antes de registrar la operación.</p>
+    </header>
+    <div class="seguimiento-columnas">
+        <article class="seguimiento-tarjeta seguimiento-articulo">
+            <div class="seguimiento-foto">
+                <partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = articulo.ArticuloId }), articulo.Publicacion.Titulo)' />
+            </div>
+            <div><h2>@articulo.Publicacion.Titulo</h2><p>@articulo.Publicacion.Descripcion</p><p><strong>Vendedor</strong> @Model.Vendedor</p></div>
+        </article>
+        <section class="seguimiento-tarjeta">
+            <h2>Resumen de compra</h2>
+            <p class="seguimiento-importe">@articulo.Precio?.ToString("C2", cultura) MXN</p>
+            <p class="ui-aviso">Operación simulada. No se realizará ningún cargo monetario real.</p>
+            <p>Después de registrar la compra, deberás confirmar el pago simulado. El vendedor podrá registrar el envío y tú confirmarás la recepción.</p>
+            <form asp-action="Comprar" asp-route-id="@articulo.ArticuloId" method="post" class="ui-acciones">
+                <a class="ui-secundario" asp-action="Articulo" asp-route-id="@articulo.ArticuloId">Cancelar</a>
+                <button class="boton-primario">Confirmar compra simulada</button>
+            </form>
+        </section>
+    </div>
+</section>

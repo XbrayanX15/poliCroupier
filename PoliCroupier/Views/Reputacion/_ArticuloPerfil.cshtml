@@ -1,0 +1,32 @@
+﻿@model PoliCroupier.Controladores.FichaArticulo
+@using System.Globalization
+@{
+    var precio = Model.PujaActual ?? Model.Subasta?.PrecioInicial ?? Model.Articulo.Precio;
+    var restante = Model.Subasta?.CierraEn - DateTime.UtcNow;
+    var estado = Model.Subasta?.Estado switch
+    {
+        1 => restante > TimeSpan.Zero ? "Subasta activa" : "Plazo cerrado",
+        2 => "Adjudicada",
+        3 => "Sin pujas",
+        4 => "Cancelada",
+        _ => Model.Vendido ? "Vendida" : "Venta directa"
+    };
+}
+<article class="perfil-articulo">
+    <a class="perfil-foto" asp-controller="Mercado" asp-action="Articulo" asp-route-id="@Model.Articulo.ArticuloId" aria-label="@Model.Articulo.Publicacion.Titulo">
+        <partial name="_FotoArticulo" model='(Model.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = Model.Articulo.ArticuloId }), Model.Articulo.Publicacion.Titulo)' />
+    </a>
+    <div class="perfil-articulo-datos">
+        <span class="perfil-estado">@estado</span>
+        <h3><a asp-controller="Mercado" asp-action="Articulo" asp-route-id="@Model.Articulo.ArticuloId">@Model.Articulo.Publicacion.Titulo</a></h3>
+        <p>@Model.Articulo.Categoria.Nombre</p>
+        @if (precio is decimal importe)
+        {
+            <strong>@importe.ToString("C2", CultureInfo.GetCultureInfo("es-MX")) MXN</strong>
+        }
+        @if (Model.Subasta is { Estado: 1 } subasta && restante is TimeSpan plazo && plazo > TimeSpan.Zero)
+        {
+            <time datetime="@(DateTime.SpecifyKind(subasta.CierraEn, DateTimeKind.Utc).ToString("o"))">@(plazo.TotalDays >= 1 ? $"{plazo.Days} d {plazo.Hours} h restantes" : plazo.TotalHours >= 1 ? $"{plazo.Hours} h {plazo.Minutes} min restantes" : $"{Math.Max(1, (int)Math.Ceiling(plazo.TotalMinutes))} min restantes")</time>
+        }
+    </div>
+</article>

@@ -1,0 +1,17 @@
+﻿@model IReadOnlyList<PoliCroupier.Controladores.DispositivoMostrado>
+@{ Layout = "_Cuenta"; ViewData["Title"] = "Dispositivos de confianza"; }
+<section class="mercado-seccion">
+<h1>Dispositivos de confianza</h1>
+@if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("⌁", "Sin dispositivos de confianza", "Puedes recordar un dispositivo al verificar tu próximo inicio de sesión, si tu cuenta admite esta opción.", "Reputacion", "Perfil", "Volver a mi perfil")' /> }
+@foreach (var dispositivo in Model)
+{
+    <article class="mercado-tarjeta mercado-cuerpo">
+        <h2>Confianza emitida el @dispositivo.Emitido.ToString("dd MMM yyyy HH:mm") UTC</h2>
+        <p>Vencimiento: @dispositivo.Expira.ToString("dd MMM yyyy HH:mm") UTC · @(dispositivo.Revocado.HasValue ? "Revocada" : dispositivo.Expira <= DateTime.UtcNow ? "Vencida" : "Emitida")</p>
+        @if (dispositivo.Revocado is null && dispositivo.Expira > DateTime.UtcNow)
+        {
+            <form data-confirmacion="¿Quieres revocar la confianza de este dispositivo?" asp-action="Revocar" asp-route-id="@dispositivo.Id" method="post"><button class="boton-primario">Revocar confianza</button></form>
+        }
+    </article>
+}
+</section>

@@ -1,0 +1,122 @@
+@model IReadOnlyList<PoliCroupier.Dominio.Reporte>
+@{
+    var bandeja = (bool)ViewData["Bandeja"]!;
+    var reputacion = ViewData["EspacioReputacion"] is true;
+    var grupo = ViewData["GrupoReportes"] as string;
+    Layout = bandeja ? "_Panel" : "_Cuenta";
+    ViewData["Title"] = bandeja ? !reputacion && User.IsInRole("Moderador") ? "Reportes de moderación" : "Reportes de reputación" : "Mis reportes";
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime instante) => reputacion
+        ? TimeZoneInfo.ConvertTimeFromUtc(instante, zona).ToString("d MMM · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX"))
+        : $"{instante:d MMM HH:mm} UTC";
+    string Titulo(PoliCroupier.Dominio.Reporte reporte, string? elemento) => elemento is not null ? $"Reporte sobre {elemento}"
+        : reputacion ? $"{(reporte.CalificacionReportadaId is not null ? "Calificación" : "Reseña")} · #{reporte.ReporteId}"
+            : $"Reporte #{reporte.ReporteId}";
+    string[] estados = ["", "Pendiente", "En revisión", "Información solicitada", "Resuelto", "Rechazado"];
+}
+@section Estilos {
+    @if (!bandeja)
+    {
+        <link rel="stylesheet" href="~/css/mis-reportes.css" asp-append-version="true">
+    }
+}
+@if (!bandeja)
+{
+    <partial name="_MisReportes" model='ViewData["Fichas"]' />
+    return;
+}
+<section class="mercado-seccion consulta-personal @(reputacion ? "reputacion-trabajo" : null)">
+@if (!reputacion && User.IsInRole("Moderador"))
+{
+    <partial name="_EncabezadoAdministrativo" model='("Reportes de moderación", "Consulta los reportes disponibles y da seguimiento a los casos asignados.", "bandera")' />
+}
+else
+{
+    <partial name="_EncabezadoAdministrativo" model='("Reportes de reputación", "Revisa los reportes sobre calificaciones y reseñas y da seguimiento a tus casos.", "estrella")' />
+}
+@if (!bandeja) { <p><a class="ui-secundario" asp-action="Nuevo">Presentar reporte</a></p> }
+@if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+@if (TempData["ConfirmacionReporte"] is string confirmacion) { <p class="ui-aviso" role="status">@confirmacion</p> }
+@if (!reputacion && (!User.IsInRole("Moderador") || ViewData["Seleccion"] is null))
+{
+<form class="panel-filtros" method="get">
+    <input type="hidden" name="bandeja" value="@bandeja.ToString().ToLowerInvariant()">
+    <label>Estado <select name="estado"><option value="">Todos</option>
+        @for (byte i = 1; i <= 5; i++) { <option value="@i" selected="@Equals(ViewData["Estado"], i)">@estados[i]</option> }
+    </select></label>
+    <button class="boton-panel">Filtrar</button>
+</form>
+}
+@if (reputacion)
+{
+    var cantidades = ViewData["Totales"] as IReadOnlyDictionary<byte, int>;
+    <nav class="pc-estados-reportes reputacion-filtros" aria-label="Estado de reportes">
+        <a asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" aria-current="@(ViewData["Estado"] is null && grupo is null ? "page" : null)">Todos</a>
+        @for (byte i = 1; i <= 5; i++)
+        {
+            <a asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" asp-route-estado="@i" aria-current="@(Equals(ViewData["Estado"], i) ? "page" : null)">@estados[i] · @(cantidades?.GetValueOrDefault(i) ?? 0)</a>
+        }
+    </nav>
+    @if (grupo is not null) { <p class="pc-texto-secundario">@(grupo == "activos" ? "Casos activos a tu cargo" : "Reportes cerrados a tu cargo")</p> }
+}
+@if (Model.Count == 0) { <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("⚑", "Sin reportes con estos filtros", "Cambia el estado seleccionado para consultar el resto de los reportes.")' /> }
+@if (bandeja && ViewData["Seleccion"] is PoliCroupier.Dominio.Reporte seleccionado)
+{
+    var totales = ViewData["Totales"] as IReadOnlyDictionary<byte, int>;
+    var fichas = ViewData["FichasModeracion"] as IReadOnlyDictionary<int, PoliCroupier.Controladores.FichaMiReporte>;
+    var evidencias = ViewData["ConteoEvidencias"] as IReadOnlyDictionary<int, int>;
+    <div class="pc-bandeja-reportes">
+        <div class="pc-panel-expediente">
+            @if (!reputacion) {
+            <nav class="pc-estados-reportes" aria-label="Estado de reportes">
+                <a asp-action="Indice" asp-route-bandeja="true" aria-current="@(ViewData["Estado"] is null ? "page" : null)">Todos</a>
+                @for (byte i = 1; i <= 5; i++)
+                {
+                    <a asp-action="Indice" asp-route-bandeja="true" asp-route-estado="@i" aria-current="@(Equals(ViewData["Estado"], i) ? "page" : null)">@estados[i] · @(totales?.GetValueOrDefault(i) ?? 0)</a>
+                }
+            </nav>
+            }
+            @foreach (var item in Model)
+            {
+                <a class="pc-reporte-fila" asp-action="Indice" asp-route-bandeja="true" asp-route-estado="@ViewData["Estado"]"
+                   asp-route-reputacion="@(reputacion ? true : (bool?)null)" asp-route-grupo="@grupo" asp-route-antesDe="@Context.Request.Query["antesDe"].ToString()" asp-route-seleccion="@item.ReporteId" asp-fragment="reporte-seleccionado"
+                   aria-current="@(item.ReporteId == seleccionado.ReporteId ? "true" : null)">
+                    <strong>@Titulo(item, fichas?.GetValueOrDefault(item.ReporteId)?.Elemento)</strong>
+                    @if (fichas?.GetValueOrDefault(item.ReporteId)?.Motivo is { } motivo) { <span>@motivo · #@item.ReporteId</span> }
+                    <span>@estados[item.Estado] · @Fecha(item.RegistradoEn)</span>
+                    @if (evidencias is not null)
+                    {
+                        var cantidad = evidencias.GetValueOrDefault(item.ReporteId);
+                        <span>@cantidad @(cantidad == 1 ? "evidencia" : "evidencias") · @(item.ResponsableUsuarioId is null ? "Sin responsable" : "A tu cargo")</span>
+                    }
+                    <span>@item.Descripcion</span>
+                </a>
+            }
+        </div>
+        <section class="pc-panel-expediente" id="reporte-seleccionado">
+            <span class="ui-etiqueta" data-reputacion-estado="@seleccionado.Estado">@estados[seleccionado.Estado]</span>
+            <h2>@Titulo(seleccionado, fichas?.GetValueOrDefault(seleccionado.ReporteId)?.Elemento)</h2>
+            @if (fichas?.GetValueOrDefault(seleccionado.ReporteId)?.Motivo is { } causa) { <p>@causa</p> }
+            <p class="pc-texto-secundario">@seleccionado.RegistradoEn.ToString("d MMM yyyy · HH:mm") UTC</p>
+            <h3>Detalle del reporte</h3>
+            <p>@seleccionado.Descripcion</p>
+            @if (seleccionado.JustificacionCierre is string justificacion) { <h3>Resolución</h3><p>@justificacion</p> }
+            @if (seleccionado.Estado == 1)
+            {
+                <p>Disponible para tomar. El reporte todavía no tiene responsable.</p>
+                <form method="post" asp-action="Tomar" asp-route-id="@seleccionado.ReporteId">
+                    <button class="boton-primario">Tomar reporte</button>
+                </form>
+            }
+            @if (seleccionado.ResponsableUsuarioId != null)
+            {
+                <a class="ui-secundario" asp-action="Detalle" asp-route-id="@seleccionado.ReporteId">Abrir expediente</a>
+            }
+        </section>
+    </div>
+}
+@if (ViewData["Siguiente"] is int siguiente)
+{
+    <a class="ui-pagina" asp-route-bandeja="@bandeja" asp-route-estado="@ViewData["Estado"]" asp-route-reputacion="@(reputacion ? true : (bool?)null)" asp-route-grupo="@grupo" asp-route-antesDe="@siguiente">Página siguiente</a>
+}
+</section>

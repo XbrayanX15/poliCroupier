@@ -1,0 +1,36 @@
+﻿@model PoliCroupier.Controladores.FichaDeportiva
+@{ var administracion = User.IsInRole("Administrador") && Context.Request.Query["administracion"] == "true"; Layout = administracion ? "_Panel" : "_Mercado"; ViewData["Title"] = "Encuentro deportivo"; }
+@section Estilos { <link rel="stylesheet" href="~/css/apuestas.css" asp-append-version="true"> }
+<section class="mercado-seccion pc-deporte-detalle">
+
+    <div>
+        @if (administracion)
+        {
+            <partial name="_EncabezadoAdministrativo" model='($"{Model.Evento.Local} contra {Model.Evento.Visitante}", "Consulta cuotas y gestiona los datos del encuentro simulado.", "trofeo")' />
+            <p><a class="ui-secundario" asp-action="Indice" asp-route-administracion="true">Volver a encuentros</a></p>
+        }
+        else { <h1>@Model.Evento.Local contra @Model.Evento.Visitante</h1> }
+        <p>Cierre de apuestas: @Model.Evento.CierraEn.ToString("dd MMM HH:mm") UTC</p>
+        @if (User.IsInRole("Administrador") && Model.Evento.Resultado is null && Model.Evento.CierraEn > DateTime.UtcNow)
+        {
+            <details><summary>Reprogramar encuentro sin pronósticos</summary>
+                <form class="mercado-formulario" asp-action="Reprogramar" asp-route-id="@Model.Evento.EventoDeportivoId" method="post">
+                    <label>Nueva fecha UTC <input type="datetime-local" name="comienzaUtc" required></label>
+                    <button class="boton-primario">Confirmar fecha</button>
+                </form>
+            </details>
+        }
+        @if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+        <h2>Opciones y cuotas simuladas</h2><ul class="pc-cuotas">@foreach (var opcion in Model.Opciones) { <li><span>@opcion.Etiqueta</span><strong>@opcion.Cuota.ToString("N2")</strong></li> }</ul>
+        @if (Model.Evento.Resultado is byte resultado)
+        { <p>Resultado: @Model.Opciones.Single(o => o.NumeroOpcion == resultado).Etiqueta</p> }
+        <partial name="_ParticipacionDeportiva" model="Model" />
+        @if (User.IsInRole("Administrador") && Model.Evento.Resultado is null && ViewData["Iniciado"] is true)
+        {
+            <form class="mercado-formulario" asp-action="Resultado" asp-route-id="@Model.Evento.EventoDeportivoId" method="post">
+                <label>Resultado simulado <select name="opcion">@foreach (var o in Model.Opciones) { <option value="@o.NumeroOpcion">@o.Etiqueta</option> }</select></label>
+                <button class="boton-primario">Confirmar resultado</button>
+            </form>
+        }
+    </div>
+</section>

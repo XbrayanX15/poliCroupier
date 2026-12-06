@@ -1,0 +1,178 @@
+﻿@using System.Globalization
+@model PoliCroupier.Controladores.BandejaRevisionComercial
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Bandeja de revisión comercial";
+    var listado = Model.Listado;
+    var cuenta = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona)
+        .ToString("d MMM yyyy · HH:mm", cultura);
+    string Dinero(decimal importe) => importe.ToString("C2", cultura) + " MXN";
+    var filtros = new (string? Estado, string Texto)[]
+    {
+        (null, "Todas"), ("pendiente", "Pendientes"), ("aprobado", "Aprobadas"), ("rechazado", "Rechazadas")
+    };
+    var criterios = new (string Campo, string Titulo, string Explicacion)[]
+    {
+        ("autentico", "Autenticación del artículo", "Evalúa si la fotografía y la descripción respaldan la autenticidad declarada."),
+        ("valuado", "Valuación del artículo", "Evalúa si el precio propuesto es coherente con el artículo y su condición."),
+        ("subastaValida", "Condiciones de subasta", "Evalúa el precio inicial, el incremento y la duración de la subasta.")
+    };
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/bandeja-comercial.css" asp-append-version="true">
+}
+<section class="bandeja-comercial">
+            <partial name="_EncabezadoAdministrativo" model='("Revisión comercial", "Evalúa autenticidad, valuación y condiciones de las publicaciones.", "revision")' />
+    @if (TempData["Error"] is string error)
+    {
+        <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p>
+    }
+    <nav class="bandeja-filtros" aria-label="Filtrar revisiones por estado">
+        @foreach (var filtro in filtros)
+        {
+            var cantidad = filtro.Estado is null ? listado.Totales.Values.Sum() : listado.Totales.GetValueOrDefault(filtro.Estado);
+            <a asp-action="Indice" asp-route-bandeja="true" asp-route-estado="@filtro.Estado"
+               aria-current="@(listado.Estado == filtro.Estado ? "page" : null)">@filtro.Texto <span>@cantidad</span></a>
+        }
+    </nav>
+
+    @if (listado.Articulos.Count == 0)
+    {
+        <div class="bandeja-vacia">
+            <h2>@(listado.Estado is null ? "Sin revisiones comerciales" : "No hay revisiones con este estado")</h2>
+            <p>@(listado.Estado is null ? "Aquí aparecerán los artículos enviados a revisión." : "Selecciona otro filtro para consultar las revisiones disponibles.")</p>
+        </div>
+    }
+
+    @foreach (var ficha in listado.Articulos)
+    {
+        var r = ficha.Revision;
+        var a = ficha.Articulo;
+        var s = ficha.Subasta;
+        var pendiente = r.RevisadaEn is null;
+        var aprobada = !pendiente && r.Autenticado == true && r.ValuacionAceptada == true && (s is null || r.SubastaValidada == true);
+        var estado = pendiente ? ("pendiente", "Pendiente") : aprobada ? ("aprobado", "Aprobado") : ("rechazado", "Rechazado");
+        var resoluciones = Model.Resoluciones[a.ArticuloId];
+        var actual = resoluciones.FirstOrDefault(x => x.Revision.RevisionComercialId == r.RevisionComercialId);
+        var anteriores = resoluciones.Where(x => x.Revision.RevisionComercialId < r.RevisionComercialId).ToList();
+
+        <article class="bandeja-revision" aria-label="Revisión @r.RevisionComercialId de @a.Publicacion.Titulo">
+            <section class="bandeja-articulo">
+                <h2>Información del artículo</h2>
+                <div class="bandeja-foto">
+                    <partial name="_FotoArticulo" model='(a.Imagen, Url.Action("Foto", new { id = a.ArticuloId }), "Fotografía de " + a.Publicacion.Titulo)' />
+                </div>
+                <div class="bandeja-articulo-titulo">
+                    <h3>@a.Publicacion.Titulo</h3>
+                    <span class="bandeja-estado @estado.Item1">@estado.Item2</span>
+                </div>
+                <p>@a.Categoria.Nombre@(a.Anio is short anio ? $" · {anio}" : "")</p>
+                <p class="bandeja-texto">@a.Publicacion.Descripcion</p>
+                <dl class="bandeja-datos">
+                    <div><dt>Vendedor</dt><dd>@Model.Vendedores.GetValueOrDefault(a.Publicacion.AutorUsuarioId)</dd></div>
+                    <div><dt>Modalidad</dt><dd>@(s is null ? "Venta directa" : "Subasta")</dd></div>
+                    <div><dt>Precio propuesto</dt><dd><strong>@Dinero(r.ValorPropuesto)</strong></dd></div>
+                    <div><dt>Folio</dt><dd>#@r.RevisionComercialId</dd></div>
+                    <div><dt>Fecha de solicitud</dt><dd>@Fecha(r.PresentadaEn)</dd></div>
+                    @if (s is not null)
+                    {
+                        <div><dt>Tipo de subasta</dt><dd>@(s.ModalidadSubasta switch { 1 => "Inglesa", 2 => "Holandesa (escenario)", 3 => "Precio reservado (escenario)", 4 => "Compra inmediata (escenario)", _ => "Sin especificar" })</dd></div>
+                        <div><dt>Incremento mínimo</dt><dd>@Dinero(s.IncrementoMinimo)</dd></div>
+                        <div><dt>Duración</dt><dd>@((s.CierraEn - s.AbreEn).TotalHours.ToString("0.##", cultura)) h</dd></div>
+                    }
+                </dl>
+            </section>
+
+            <section class="bandeja-evaluacion">
+                <h2>Evaluación comercial</h2>
+                @if (pendiente && a.Publicacion.AutorUsuarioId != cuenta)
+                {
+                    <form asp-action="Decidir" asp-route-id="@r.RevisionComercialId" method="post">
+                        @foreach (var criterio in s is null ? criterios.Take(2) : criterios)
+                        {
+                            <fieldset>
+                                <legend>@criterio.Titulo</legend>
+                                <p id="ayuda-@r.RevisionComercialId-@criterio.Campo">@criterio.Explicacion</p>
+                                <div class="bandeja-opciones" aria-describedby="ayuda-@r.RevisionComercialId-@criterio.Campo">
+                                    <label><input type="radio" name="@criterio.Campo" value="true" required> Favorable</label>
+                                    <label><input type="radio" name="@criterio.Campo" value="false" required> No favorable</label>
+                                </div>
+                            </fieldset>
+                        }
+                        <label>Valor estimado (MXN)
+                            <input type="number" name="estimado" min=".01" max="9999999999.99" step=".01" required>
+                        </label>
+                        <label>Justificación
+                            <textarea name="justificacion" required maxlength="1000" rows="3"></textarea>
+                        </label>
+                        <button class="boton-primario" type="submit" data-confirmacion="¿Confirmas que quieres registrar esta evaluación comercial?">Registrar revisión</button>
+                    </form>
+                }
+                else if (pendiente)
+                {
+                    <p>Esta revisión está pendiente. Otra persona autorizada debe evaluar tu publicación.</p>
+                }
+                else
+                {
+                    <dl class="bandeja-datos">
+                        <div><dt>Responsable</dt><dd>@(actual?.Responsable ?? "Sin nombre disponible")</dd></div>
+                        <div><dt>Fecha de resolución</dt><dd>@Fecha(r.RevisadaEn!.Value)</dd></div>
+                        <div><dt>Autenticación</dt><dd>@(r.Autenticado == true ? "Favorable" : "No favorable")</dd></div>
+                        <div><dt>Valuación</dt><dd>@(r.ValuacionAceptada == true ? "Favorable" : "No favorable")</dd></div>
+                        @if (r.SubastaValidada is bool validada)
+                        {
+                            <div><dt>Condiciones de subasta</dt><dd>@(validada ? "Favorables" : "No favorables")</dd></div>
+                        }
+                        @if (r.ValorEstimado is decimal estimado)
+                        {
+                            <div><dt>Valor estimado</dt><dd>@Dinero(estimado)</dd></div>
+                        }
+                    </dl>
+                    @if (!string.IsNullOrWhiteSpace(r.Justificacion))
+                    {
+                        <p class="bandeja-texto"><strong>Justificación</strong><br>@r.Justificacion</p>
+                    }
+                }
+            </section>
+
+            <details class="bandeja-historial">
+                <summary>Resoluciones anteriores <span>@anteriores.Count</span></summary>
+                @if (anteriores.Count == 0)
+                {
+                    <p>Este folio no tiene resoluciones anteriores para el mismo artículo.</p>
+                }
+                else
+                {
+                    <ol>
+                        @foreach (var entrada in anteriores)
+                        {
+                            var anterior = entrada.Revision;
+                            <li>
+                                <strong>Folio #@anterior.RevisionComercialId</strong>
+                                <p>@(entrada.Responsable ?? "Sin nombre disponible") · @Fecha(anterior.RevisadaEn!.Value)</p>
+                                <p class="bandeja-texto">@(anterior.Justificacion ?? "Sin justificación registrada.")</p>
+                            </li>
+                        }
+                    </ol>
+                }
+            </details>
+        </article>
+    }
+    @if (listado.Paginas > 1)
+    {
+        <nav class="bandeja-filtros" aria-label="Paginación">
+            @if (listado.Pagina > 1)
+            {
+                <a asp-action="Indice" asp-route-bandeja="true" asp-route-estado="@listado.Estado" asp-route-pagina="@(listado.Pagina - 1)">Anterior</a>
+            }
+            <span>Página @listado.Pagina de @listado.Paginas</span>
+            @if (listado.Pagina < listado.Paginas)
+            {
+                <a asp-action="Indice" asp-route-bandeja="true" asp-route-estado="@listado.Estado" asp-route-pagina="@(listado.Pagina + 1)">Siguiente</a>
+            }
+        </nav>
+    }
+</section>

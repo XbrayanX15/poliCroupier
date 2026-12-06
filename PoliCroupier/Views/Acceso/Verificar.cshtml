@@ -1,0 +1,40 @@
+﻿@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Verifica tu acceso";
+    var aviso = ViewData["AvisoAcceso"] as string;
+    var intentos = ViewData["Intentos"] as PoliCroupier.Servicios.IndicadorIntentosAcceso;
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/verificar-acceso.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/intentos-acceso.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/verificar-acceso.js" asp-append-version="true" defer></script>
+    <script src="~/js/intentos-acceso.js" asp-append-version="true" defer></script>
+}
+<section class="verificar-acceso">
+    <section class="verificar-tarjeta" aria-labelledby="titulo-acceso">
+        <img class="verificar-sobre" src="~/img/verificar-sobre.svg" asp-append-version="true" alt="">
+        <div class="verificar-marca"><partial name="_Marca" /></div>
+        <h1 id="titulo-acceso">Verifica tu acceso</h1>
+        <p id="verificar-ayuda">Introduce el código de seis dígitos enviado a tu correo. Tiene una vigencia de cinco minutos desde su emisión.</p>
+        <form asp-controller="Acceso" asp-action="Verificar" method="post" data-verificar>
+            <input type="hidden" name="returnUrl" value="@ViewData["Retorno"]">
+            <label for="codigo" data-etiqueta-codigo>Código de seis dígitos</label>
+            <input class="verificar-codigo-unico" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9]{6}" minlength="6" maxlength="6" required
+                   aria-describedby="@(aviso is null ? "verificar-ayuda" : "verificar-ayuda verificar-error")">
+            @if (aviso is not null)
+            {
+                <p id="verificar-error" class="verificar-error" role="alert">@aviso</p>
+            }
+            @if (intentos is not null) { <partial name="_IndicadorIntentosAcceso" model="intentos" /> }
+            <button class="boton-primario" type="submit" data-enviar-acceso disabled="@(intentos?.BloqueadoHasta is not null)">Verificar</button>
+            <label class="verificar-recordar">
+                <input type="checkbox" name="recordar" value="true">
+                <span>Recordar este dispositivo durante 60 días en cuentas sin roles privilegiados</span>
+            </label>
+            <a class="verificar-volver" asp-action="Inicio" asp-route-returnUrl="@ViewData["Retorno"]">Volver a iniciar sesión</a>
+        </form>
+    </section>
+</section>

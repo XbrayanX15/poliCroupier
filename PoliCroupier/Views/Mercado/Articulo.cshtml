@@ -1,0 +1,163 @@
+@model PoliCroupier.Controladores.FichaArticulo
+@{
+    Layout = "_Mercado";
+    var nombre = Model.Articulo.Publicacion.Titulo;
+    ViewData["Title"] = nombre;
+    var propia = ViewData["Propio"] is true;
+    var puede = ViewData["Habilitado"] is true && User.IsInRole("Comprador") && !propia && ViewData["VendedorPersonal"] is not true;
+    var calificaciones = (int)ViewData["VendedorCalificaciones"]!;
+    var totalPujas = ViewData["TotalPujas"] as int? ?? 0;
+    var ahora = (DateTime)ViewData["Ahora"]!;
+    var mx = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    DateTime Local(DateTime fecha) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(fecha, DateTimeKind.Utc), zona);
+    string Mxn(decimal cantidad) => cantidad.ToString("C2", mx) + " MXN";
+    var estado = Model.Subasta?.Estado switch {
+        1 when ahora < Model.Subasta.AbreEn => "Programada",
+        1 when ahora < Model.Subasta.CierraEn => "Subasta activa",
+        1 => "En espera de resultado", 2 => "Adjudicada", 3 => "Sin adjudicación", 4 => "Cancelada",
+        _ => Model.PendienteDePago ? "Pendiente de pago" : Model.PendienteDeConfirmacion ? "Pendiente de confirmación" : Model.Vendido ? "Vendido" : "Disponible"
+    };
+    var iniciales = string.Concat(Model.Vendedor.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpper(mx);
+}
+@section Estilos { <link rel="stylesheet" href="~/css/detalle-articulo.css" asp-append-version="true"> }
+<section class="detalle-articulo">
+    <nav class="pc-migas" aria-label="Ruta actual"><a asp-action="Inicio">Inicio</a> <span aria-hidden="true">›</span>
+        <a asp-action="Catalogo" asp-route-modalidad="@Model.Articulo.Modalidad">@(Model.Subasta is null ? "Mercado" : "Subastas")</a>
+        <span aria-hidden="true">›</span> <span>@Model.Articulo.Categoria.Nombre</span>
+    </nav>
+    <div class="detalle-columnas">
+        <article class="detalle-panel detalle-producto">
+            <figure class="detalle-foto"><partial name="_FotoArticulo" model='(Model.Articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = Model.Articulo.ArticuloId }), Model.Articulo.Publicacion.Titulo)' /></figure>
+            <div class="detalle-descripcion">
+                <h1>@nombre</h1>
+                <span class="detalle-estado @(Model.Subasta is null ? Model.PendienteDePago || Model.PendienteDeConfirmacion ? "comercio-pago" : Model.Vendido ? "comercio-vendido" : "comercio-disponible" : null)">@estado</span>
+                <h2>Descripción del artículo</h2>
+                <p>@Model.Articulo.Publicacion.Descripcion</p>
+                <dl class="detalle-caracteristicas">
+                    <div><svg viewBox="0 0 24 24"><path d="M3 4h9l9 9-8 8-10-10zM7 8h.01"/></svg><div><dt>Categoría</dt><dd>@Model.Articulo.Categoria.Nombre</dd></div></div>
+                    @if (Model.Articulo.Anio is short anio)
+                    { <div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg><div><dt>Año</dt><dd>@anio</dd></div></div> }
+                    <div><svg viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8zm-9 5 9 5 9-5m-9 5v8"/></svg><div><dt>Modalidad</dt><dd>@(Model.Subasta is null ? "Venta directa" : "Subasta")</dd></div></div>
+                </dl>
+            </div>
+        </article>
+        <div class="detalle-lateral">
+            <section class="detalle-panel detalle-vendedor" aria-label="Vendedor">
+                <span class="detalle-avatar" aria-hidden="true">@iniciales</span>
+                <div>
+                    <h2>@Model.Vendedor</h2>
+                    <p>@(ViewData["VendedorVerificado"] is true ? "✓ Identidad verificada" : "Sin verificación visible")</p>
+                    @if (ViewData["VendedorPromedio"] is double promedio)
+                    {
+                        <p><span class="detalle-estrella" aria-hidden="true">★</span> <strong>@promedio.ToString("F2", mx) de 5</strong> · @calificaciones @(calificaciones == 1 ? "calificación visible" : "calificaciones visibles")</p>
+                    }
+                    else
+                    {
+                        <p>Reputación aún no disponible · @calificaciones @(calificaciones == 1 ? "calificación visible" : "calificaciones visibles")</p>
+                    }
+                </div>
+                <a class="ui-secundario" asp-controller="Reputacion" asp-action="Perfil" asp-route-id="@Model.Articulo.Publicacion.AutorUsuarioId">Ver perfil</a>
+            </section>
+            <section class="detalle-panel detalle-operacion @(Model.Subasta is null ? "detalle-venta-directa" : null)" aria-label="Información comercial">
+                <div class="detalle-resumen">
+                    <span>@(Model.Subasta is null ? "Precio" : Model.Subasta.Estado == 2 ? "Importe final" : Model.PujaActual is not null ? "Oferta actual" : "Precio inicial")</span>
+                    @if ((Model.Subasta is { Estado: 2 } ? (ViewData["ImporteFinal"] as decimal?) ?? Model.PujaActual : Model.PujaActual ?? Model.Subasta?.PrecioInicial ?? Model.Articulo.Precio) is decimal precio)
+                    { <strong>@Mxn(precio)</strong> }
+                    else { <strong>Importe no disponible</strong> }
+                    @if (Model.Subasta is { } datos)
+                    {
+                        <div class="detalle-tiempo">
+                            @if (datos.Estado == 1 && ahora >= datos.AbreEn && ahora < datos.CierraEn)
+                            {
+                                var resta = datos.CierraEn - ahora;
+                                <span>Finaliza en <b>@(resta.TotalDays >= 1 ? $"{resta.Days} d {resta.Hours} h" : $"{resta.Hours} h {resta.Minutes} min")</b></span>
+                            }
+                            else
+                            {
+                                <span>Cierre programado <b>@Local(datos.CierraEn).ToString("d MMM yyyy · HH:mm", mx)</b></span>
+                            }
+                            <span><b>@totalPujas</b> @(totalPujas == 1 ? "oferta" : "ofertas")</span>
+                        </div>
+                    }
+                </div>
+        @if (User.Identity?.IsAuthenticated != true && !Model.Vendido
+            && (Model.Subasta is null || Model.Subasta is { Estado: 1, ModalidadSubasta: 1 } abierta
+                && ahora >= abierta.AbreEn && ahora < abierta.CierraEn))
+        {
+            <a class="boton-primario ui-boton @(Model.Subasta is null ? "detalle-comprar" : null)" asp-controller="Acceso" asp-action="Inicio"
+               asp-route-returnUrl="@Url.Action("Articulo", new { id = Model.Articulo.ArticuloId })">@(Model.Subasta is null ? "Inicia sesión para comprar" : "Inicia sesión para pujar")</a>
+        }
+        @if (User.IsInRole("Comprador") && ViewData["Verificado"] is false)
+        { <partial name="_AvisoIdentidadComercial" /> }
+        else if (User.IsInRole("Comprador") && ViewData["Habilitado"] is false)
+        { <p class="ui-aviso">No puedes comprar ni pujar en este momento. <a asp-controller="Sanciones" asp-action="Indice">Consulta tus restricciones</a>.</p> }
+        @if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+        @if (Model.Subasta is { } subasta)
+        {
+            <dl class="detalle-datos">
+                <div><dt>Precio inicial</dt><dd>@Mxn(subasta.PrecioInicial)</dd></div>
+                @if (subasta.ModalidadSubasta == 1)
+                { <div><dt>Incremento mínimo</dt><dd>@Mxn(subasta.IncrementoMinimo)</dd></div> }
+            </dl>
+            @if (subasta.ModalidadSubasta != 1) { <p>Modalidad de demostración: @(subasta.ModalidadSubasta switch { 2 => "Holandesa", 3 => "Precio reservado", _ => "Compra inmediata" }).</p> }
+            @if (subasta is { ModalidadSubasta: > 1, Estado: 1 } && User.IsInRole("Administrador") && ahora >= subasta.CierraEn)
+            {
+                <form class="mercado-formulario" asp-action="ResultadoEscenario" asp-route-id="@Model.Articulo.ArticuloId" method="post">
+                    <label>Correo del adjudicado, en blanco si no lo hubo <input name="compradorCorreo" type="email" maxlength="256"></label>
+                    <label>Importe de la puja acordado <input name="importe" type="number" step=".01" min=".01"></label>
+                    <button class="boton-primario">Registrar resultado de demostración</button>
+                </form>
+            }
+            @if (puede && subasta.ModalidadSubasta == 1 && subasta.Estado == 1 && ahora >= subasta.AbreEn && ahora < subasta.CierraEn)
+            {
+                <form class="mercado-formulario" asp-action="Pujar" asp-route-id="@Model.Articulo.ArticuloId" method="post">
+                    <label>Importe de la puja <input type="number" name="importe" step=".01" min="0.01" required></label>
+                    <button class="boton-primario">Confirmar puja</button>
+                </form>
+            }
+        }
+        else if (puede && !Model.Vendido)
+        {
+            <a class="boton-primario detalle-comprar" asp-action="ConfirmarCompra" asp-route-id="@Model.Articulo.ArticuloId">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h3l3 12h11l3-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                Comprar artículo
+            </a>
+        }
+        @if (Model.Subasta is null)
+        {
+            @if (Model.Vendido)
+            {
+                <p>@(Model.PendienteDePago ? "Este artículo tiene una operación pendiente de pago." : Model.PendienteDeConfirmacion ? "El pago simulado está pendiente de confirmación." : "Este artículo ya no está disponible para compra.")</p>
+            }
+            else
+            {
+                <p class="detalle-compra-aviso">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+                    <span>Compra simulada. No se realizará ningún cargo real</span>
+                </p>
+            }
+        }
+                <a class="detalle-reportar" asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="publicacion:2" asp-route-referencia="@Model.Articulo.PublicacionId"><svg viewBox="0 0 24 24"><path d="M4 21V4m0 1c5-5 9 4 16-1v11c-7 5-11-4-16 1"/></svg>Reportar publicación</a>
+            </section>
+            @if (Model.Subasta is { } historial && (historial.ModalidadSubasta == 1 || ViewData["TotalPujas"] is int total && total > 0))
+            {
+                var pujas = (IReadOnlyList<PoliCroupier.Controladores.PujaPublica>)ViewData["Pujas"]!;
+                <section class="detalle-panel detalle-historial">
+                    <h2>Historial de ofertas</h2>
+                    @if (pujas.Count == 0) { <p>Todavía no hay ofertas.</p> }
+                    else
+                    {
+                        <ul>
+                            @foreach (var puja in pujas)
+                            {
+                                <li><span>@(puja.Propia ? "Tu puja" : "Oferta")</span><strong>@Mxn(puja.Importe)</strong><time datetime="@(DateTime.SpecifyKind(puja.Fecha, DateTimeKind.Utc).ToString("o"))">@Local(puja.Fecha).ToString("d MMM yyyy · HH:mm", mx)</time></li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+        </div>
+    </div>
+</section>

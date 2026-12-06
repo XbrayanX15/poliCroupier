@@ -1,0 +1,9 @@
+﻿.detalle-reporte-columnas { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.detalle-reporte-seguimiento .pc-linea-operacion { grid-template-columns:1fr; }
+.detalle-reporte-evidencias { display:grid; gap:.6rem; padding:0; list-style:none; }
+.detalle-reporte-evidencias li { display:flex; align-items:center; gap:.75rem; padding:.6rem; background:#e5f0f0; border-radius:10px; }
+.detalle-reporte-evidencias img { display:block; width:4.5rem; height:4.5rem; object-fit:contain; }
+.detalle-reporte-evidencias small { display:block; margin:.2rem 0; }
+.detalle-reporte-principal { min-width:0; }
+.detalle-reporte-principal input[type="file"] { width:100%; min-width:0; max-width:100%; }
+@media(max-width:850px) { .detalle-reporte-columnas { grid-template-columns:minmax(0,1fr); } }

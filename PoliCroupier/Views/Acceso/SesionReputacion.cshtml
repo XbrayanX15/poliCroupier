@@ -1,0 +1,47 @@
+@model PoliCroupier.Controladores.ResumenReputacion
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Gestión de reputación";
+}
+<section class="resumen-administrativo reputacion-trabajo">
+    <header class="resumen-admin-banner">
+        <h1>Gestión de reputación</h1>
+        <p>@(string.IsNullOrWhiteSpace(Model.Nombre) ? "Bienvenido al espacio de trabajo" : $"Hola, {Model.Nombre}")</p>
+        <img src="~/img/reporte-aviso.svg" asp-append-version="true" alt="">
+    </header>
+    <section class="resumen-admin-seccion" aria-labelledby="reputacion-estado">
+        <h2 id="reputacion-estado">Estado de tu espacio</h2>
+        <div class="reputacion-indicadores">
+            <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" asp-route-estado="1">
+                <partial name="_IconoCuenta" model='"bandera"' /><strong>@Model.Disponibles</strong><span>Reportes disponibles</span>
+            </a>
+            <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" asp-route-grupo="activos">
+                <partial name="_IconoCuenta" model='"actividad"' /><strong>@Model.Activos</strong><span>Casos activos a tu cargo</span>
+            </a>
+            <a asp-controller="Controversias" asp-action="Indice" asp-route-bandeja="true" asp-route-resueltas="false">
+                <partial name="_IconoCuenta" model='"dialogo"' /><strong>@Model.Controversias</strong><span>Controversias pendientes</span>
+            </a>
+            <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true" asp-route-grupo="cerrados">
+                <partial name="_IconoCuenta" model='"revision"' /><strong>@Model.Cerrados</strong><span>Reportes cerrados a tu cargo</span>
+            </a>
+        </div>
+    </section>
+    <section class="resumen-admin-seccion resumen-admin-consultas" aria-labelledby="reputacion-atencion">
+        <h2 id="reputacion-atencion">Requiere atención</h2>
+        @if (Model.Disponibles + Model.Activos + Model.Controversias == 0)
+        {
+            <div class="reputacion-vacio"><partial name="_IconoCuenta" model='"revision"' /><div><strong>Estás al día</strong><p>Los nuevos reportes y controversias aparecerán aquí conforme se registren.</p></div></div>
+        }
+        <div class="resumen-admin-enlaces">
+            <a asp-controller="SupervisionReputacion" asp-action="Indice">
+                <partial name="_IconoCuenta" model='"estrella"' /><span>Calificaciones y reseñas</span><partial name="_FlechaAdministrativa" />
+            </a>
+            <a asp-controller="Reportes" asp-action="Indice" asp-route-bandeja="true" asp-route-reputacion="true">
+                <partial name="_IconoCuenta" model='"estrella"' /><span>Reportes de calificaciones y reseñas</span><partial name="_FlechaAdministrativa" />
+            </a>
+            <a asp-controller="Controversias" asp-action="Indice" asp-route-bandeja="true" asp-route-resueltas="false">
+                <partial name="_IconoCuenta" model='"dialogo"' /><span>Revisar controversias</span><partial name="_FlechaAdministrativa" />
+            </a>
+        </div>
+    </section>
+</section>

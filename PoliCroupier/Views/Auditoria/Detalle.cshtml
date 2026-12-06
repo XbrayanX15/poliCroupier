@@ -1,0 +1,32 @@
+﻿@model PoliCroupier.Controladores.DetalleEvento
+@{ Layout = "_Panel"; ViewData["Title"] = "Detalle de auditoría"; }
+<partial name="_EncabezadoAdministrativo" model='($"Evento {Model.Evento.EventoAuditoriaId}", "Consulta los datos del evento y los cambios registrados.", "revision")' />
+<dl class="panel-bloque admin-datos-evento">
+    <div><dt>Acción</dt><dd>@Model.Evento.AccionCodigo</dd></div>
+    <div><dt>Responsable</dt><dd>@(Model.Evento.ActorUsuarioId ?? "Sistema")</dd></div>
+    <div><dt>Fecha UTC</dt><dd>@Model.Evento.OcurridoEn.ToString("yyyy-MM-dd HH:mm:ss.fff")</dd></div>
+    @if (Model.Evento.JustificacionHistorica is not null) { <div><dt>Justificación</dt><dd>@Model.Evento.JustificacionHistorica</dd></div> }
+    @if (Model.Evento.UsuarioAfectadoId is not null) { <div><dt>Cuenta afectada</dt><dd>@Model.Evento.UsuarioAfectadoId</dd></div> }
+    @if (Model.Evento.RolContextoId is not null) { <div><dt>Rol</dt><dd>@Model.Evento.RolContextoId</dd></div> }
+    @if (Model.Evento.ReglaPoliticaAfectadaId is int regla) { <div><dt>Versión de política</dt><dd>@regla</dd></div> }
+    @if (Model.Evento.ReporteAfectadoId is int reporte) { <div><dt>Reporte</dt><dd>@reporte</dd></div> }
+    @if (Model.Evento.SancionAfectadaId is int sancion) { <div><dt>Sanción</dt><dd>@sancion</dd></div> }
+    @if (Model.Evento.PublicacionAfectadaId is int publicacion) { <div><dt>Publicación</dt><dd>#@publicacion</dd></div> }
+    @if (Model.Evento.OperacionAfectadaId is int operacion) { <div><dt>Operación</dt><dd>#@operacion</dd></div> }
+    @if (Model.Evento.PropuestaAfectadaId is int propuesta) { <div><dt>Propuesta de sanción</dt><dd>#@propuesta</dd></div> }
+    @if (Model.Evento.ControversiaAfectadaId is int controversia) { <div><dt>Controversia</dt><dd>@controversia</dd></div> }
+</dl>
+@if (Model.Cambios.Count > 0)
+{
+    <h2>Cambios registrados</h2>
+    <div class="panel-tabla"><table>
+        <thead><tr><th scope="col">Campo</th><th scope="col">Valor anterior</th><th scope="col">Valor nuevo</th></tr></thead>
+        <tbody>
+        @foreach (var cambio in Model.Cambios)
+        {
+            <tr><td>@cambio.CampoCodigo</td><td>@cambio.ValorAnterior</td><td>@cambio.ValorNuevo</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+<p><a asp-action="Indice">Volver a auditoría</a></p>

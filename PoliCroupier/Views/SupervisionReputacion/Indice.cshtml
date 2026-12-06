@@ -1,0 +1,155 @@
+@model PoliCroupier.Presentacion.ListadoSupervision
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Calificaciones y reseñas";
+    var filtros = Model.Filtros;
+    var indicadores = Model.Indicadores;
+    var aplicados = filtros.Rutas(1);
+    var etiquetas = new (string Clave, string Texto)[]
+    {
+        ("buscar", $"Búsqueda: {filtros.Buscar}"),
+        ("estrellas", $"{filtros.Estrellas} de 5 estrellas"),
+        ("calificacionOculta", filtros.CalificacionOculta is true ? "Calificación oculta" : "Calificación visible"),
+        ("resenaOculta", filtros.ResenaOculta is true ? "Reseña oculta" : "Reseña visible"),
+        ("tieneResena", filtros.TieneResena is true ? "Con reseña" : "Sin reseña"),
+        ("desde", $"Desde {filtros.Desde:dd/MM/yyyy}"),
+        ("hasta", $"Hasta {filtros.Hasta:dd/MM/yyyy}")
+    }.Where(etiqueta => aplicados.ContainsKey(etiqueta.Clave)).ToArray();
+}
+@section Estilos { <link rel="stylesheet" href="~/css/supervision-reputacion.css" asp-append-version="true"> }
+<section class="mercado-seccion reputacion-trabajo supervision">
+    <partial name="_EncabezadoAdministrativo" model='("Calificaciones y reseñas", "Supervisa las valoraciones registradas y consulta su contexto.", "estrella")' />
+    <dl class="supervision-indicadores" aria-label="Totales del sistema">
+        <div><dt>Total de calificaciones</dt><dd>@indicadores.Total</dd></div>
+        <div><dt>Calificaciones con reseña</dt><dd>@indicadores.ConResena</dd></div>
+        <div><dt>Calificaciones ocultas</dt><dd>@indicadores.CalificacionesOcultas</dd></div>
+        <div><dt>Reseñas ocultas</dt><dd>@indicadores.ResenasOcultas</dd></div>
+    </dl>
+    <div class="supervision-controles">
+        <form class="supervision-busqueda" method="get" asp-action="Indice" aria-label="Buscar calificaciones">
+            @foreach (var parametro in aplicados.Where(p => p.Key != "buscar"))
+            {
+                <input type="hidden" name="@parametro.Key" value="@parametro.Value">
+            }
+            <label class="supervision-campo-busqueda">
+                <partial name="_IconoNavegacion" model='"buscar"' />
+                <input name="buscar" value="@filtros.Buscar" type="search" maxlength="100" placeholder="Persona, artículo o folio" aria-label="Buscar por persona, artículo o folio">
+            </label>
+            <button type="submit" class="ui-secundario">Buscar</button>
+        </form>
+        <details class="supervision-desplegable" open="@(!ViewData.ModelState.IsValid)">
+            <summary class="ui-secundario">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-5 1v4"/></svg>
+                <span>Filtros</span>
+                @if (etiquetas.Length > 0)
+                {
+                    <span class="supervision-filtro-contador" aria-label="@($"{etiquetas.Length} {(etiquetas.Length == 1 ? "filtro activo" : "filtros activos")}")">@etiquetas.Length</span>
+                }
+                <svg class="supervision-filtro-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <form class="supervision-filtros" method="get" asp-action="Indice" aria-label="Filtros avanzados">
+                <div asp-validation-summary="All" role="alert"></div>
+                <input type="hidden" name="buscar" value="@filtros.Buscar">
+                @if (filtros.AntiguasPrimero) { <input type="hidden" name="antiguasPrimero" value="true"> }
+                <label>Estrellas
+                    <select name="estrellas"><option value="">Todas</option>
+                        @for (byte i = 5; i >= 1; i--) { <option value="@i" selected="@(filtros.Estrellas == i)">@i de 5</option> }
+                    </select>
+                </label>
+                <label>Visibilidad de la calificación
+                    <select name="calificacionOculta"><option value="">Todas</option><option value="false" selected="@(filtros.CalificacionOculta is false)">Visible</option><option value="true" selected="@(filtros.CalificacionOculta is true)">Oculta</option></select>
+                </label>
+                <label>Visibilidad de la reseña
+                    <select name="resenaOculta"><option value="">Todas</option><option value="false" selected="@(filtros.ResenaOculta is false)">Visible</option><option value="true" selected="@(filtros.ResenaOculta is true)">Oculta</option></select>
+                </label>
+                <label>Reseña
+                    <select name="tieneResena"><option value="">Todas</option><option value="true" selected="@(filtros.TieneResena is true)">Con reseña</option><option value="false" selected="@(filtros.TieneResena is false)">Sin reseña</option></select>
+                </label>
+                <fieldset class="supervision-fechas">
+                    <legend>Fecha de registro</legend>
+                    <label>Desde <input name="desde" type="date" value="@filtros.Desde?.ToString("yyyy-MM-dd")"></label>
+                    <label>Hasta <input name="hasta" type="date" value="@filtros.Hasta?.ToString("yyyy-MM-dd")"></label>
+                </fieldset>
+                <div class="supervision-filtro-acciones">
+                    <a class="ui-secundario" asp-action="Indice">Restablecer</a>
+                    <button type="submit" class="boton-primario">Aplicar filtros</button>
+                </div>
+            </form>
+        </details>
+        @if (etiquetas.Length > 0 && ViewData.ModelState.IsValid)
+        {
+            <div class="supervision-activos" aria-label="Filtros aplicados">
+                @foreach (var etiqueta in etiquetas)
+                {
+                    var restantes = filtros.Rutas(1);
+                    restantes.Remove(etiqueta.Clave);
+                    <a asp-action="Indice" asp-all-route-data="@restantes" class="supervision-chip" aria-label="@($"Quitar filtro {etiqueta.Texto}")">
+                        @etiqueta.Texto <span aria-hidden="true">×</span>
+                    </a>
+                }
+                <a asp-action="Indice" class="supervision-restablecer">Restablecer todo</a>
+            </div>
+        }
+    </div>
+    @if (ViewData.ModelState.IsValid)
+    {
+        <section aria-labelledby="supervision-resultados">
+            <header class="supervision-cabecera-resultados">
+                <h2 id="supervision-resultados" class="supervision-resultados">@Model.Resultados @(Model.Resultados == 1 ? "calificación encontrada" : "calificaciones encontradas")</h2>
+                <form method="get" asp-action="Indice" class="supervision-orden" aria-label="Ordenar calificaciones">
+                    @foreach (var parametro in aplicados.Where(p => p.Key != "antiguasPrimero"))
+                    {
+                        <input type="hidden" name="@parametro.Key" value="@parametro.Value">
+                    }
+                    <label>Orden
+                        <select name="antiguasPrimero"><option value="false" selected="@(!filtros.AntiguasPrimero)">Más recientes</option><option value="true" selected="@filtros.AntiguasPrimero">Más antiguas</option></select>
+                    </label>
+                    <button type="submit" class="ui-secundario">Ordenar</button>
+                </form>
+            </header>
+            @if (Model.Filas.Count == 0)
+            {
+                <div class="reputacion-vacio">
+                    <partial name="_IconoCuenta" model='"estrella"' />
+                    <div>
+                        <strong>@(indicadores.Total == 0 ? "Aún no hay calificaciones" : "Ninguna calificación coincide con los filtros")</strong>
+                        <p>@(indicadores.Total == 0 ? "Las valoraciones registradas aparecerán en este espacio." : "Ajusta los criterios o restablece los filtros para ampliar la búsqueda.")</p>
+                    </div>
+                </div>
+            }
+            @foreach (var fila in Model.Filas)
+            {
+                <article class="reputacion-expediente supervision-fila">
+                    <header>
+                        <div><h3>Calificación #@fila.Id</h3><p>@fila.FechaLocal</p></div>
+                        <partial name="_Valoracion" model="fila" />
+                    </header>
+                    <div class="supervision-contexto">
+                        <partial name="_Persona" model='(fila.Evaluador, "Evaluador")' />
+                        <partial name="_Persona" model='(fila.Evaluado, "Evaluado")' />
+                        <div class="supervision-operacion">
+                            <span>@fila.Tipo</span><strong>@(fila.Articulo ?? fila.FolioOperacion)</strong>
+                            @if (fila.Articulo is not null) { <small>@fila.FolioOperacion</small> }
+                        </div>
+                    </div>
+                    <div class="supervision-pie">
+                        @if (fila.Resena is string resena)
+                        {
+                            <p>@(resena.Length > 240 ? resena[..240] + "…" : resena)</p>
+                        }
+                        else { <p>Sin reseña registrada.</p> }
+                        <a class="ui-secundario" asp-action="Detalle" asp-route-id="@fila.Id" asp-all-route-data="@filtros.Rutas(filtros.Pagina)" aria-label="@($"Ver detalle de la calificación {fila.Id}")">Ver detalle</a>
+                    </div>
+                </article>
+            }
+            @if (Model.Paginas > 1)
+            {
+                <nav class="supervision-paginacion" aria-label="Páginas del listado">
+                    @if (filtros.Pagina > 1) { <a class="ui-secundario" asp-action="Indice" asp-all-route-data="@filtros.Rutas(filtros.Pagina - 1)">Anterior</a> }
+                    <span>Página @filtros.Pagina de @Model.Paginas</span>
+                    @if (filtros.Pagina < Model.Paginas) { <a class="ui-secundario" asp-action="Indice" asp-all-route-data="@filtros.Rutas(filtros.Pagina + 1)">Siguiente</a> }
+                </nav>
+            }
+        </section>
+    }
+</section>

@@ -1,0 +1,48 @@
+﻿:root {
+    --color-principal: #087B83;
+    --color-secundario: #254D60;
+    --color-fondo: #F8FCFC;
+    --color-superficie: #E5F0F0;
+    --color-titulo: #152B30;
+    --color-subtitulo: #152B30;
+    --color-texto: #353535;
+    --color-texto-secundario: #666666;
+    --color-precio: #254D60;
+    --color-texto-boton: #FFFFFF;
+    --color-enlace: #087B83;
+    --color-estrella: #B67C13;
+    --color-borde: #D8D8D8;
+    --radio-escritorio: 20px;
+    --radio-movil: 24px;
+    --grosor-borde: 1px;
+    --opacidad-superficie: .80;
+    --opacidad-liquid-glass: .65;
+    --sombra-suave: 0 4px 16px rgb(21 43 48 / .06);
+    --sombra-flotante: 0 8px 28px rgb(21 43 48 / .10);
+}
+
+:root {
+    --primario: var(--color-titulo);
+    --secundario: var(--color-secundario);
+    --acento: var(--color-principal);
+    --fondo: var(--color-fondo);
+    --superficie: var(--color-borde);
+    --titulos: Arial, Helvetica, sans-serif;
+    --contenido: Arial, Helvetica, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font: 1rem/1.5 var(--contenido); color: var(--primario); background: var(--fondo); }
+h1, h2, .marca-nombre { font-family: var(--titulos); font-weight: 800; line-height: 1.05; }
+.marca { display: grid; justify-items: center; gap: .35rem; color: var(--fondo); }
+.marca-simbolo { color: var(--acento); font: 5rem/.9 Georgia, serif; }
+.marca-nombre { font-size: clamp(2.1rem, 5vw, 4rem); letter-spacing: .015em; }
+.marca-nombre span { color: var(--acento); }
+.boton-primario { border: 0; border-radius: .55rem; padding: .8rem 1.2rem; font: 600 1rem var(--contenido); color: white; background: var(--acento); cursor: pointer; }
+.boton-primario:hover { background: var(--color-secundario); }
+:focus-visible { outline: 3px solid var(--secundario); outline-offset: 3px; }
+
+.modalidades { border:0; padding:0; margin:0; display:grid; gap:.5rem; }
+.modalidades legend { font-weight:600; margin-bottom:.4rem; }
+.modalidades label { display:grid; grid-template-columns:auto auto 1fr; align-items:center; gap:.45rem .75rem; border:1px solid #bcc9ce; padding:.6rem; border-radius:.55rem; cursor:pointer; }
+.modalidades label:has(input:checked) { background:var(--superficie); border-color:var(--secundario); }
+.modalidades small { grid-column:3; }

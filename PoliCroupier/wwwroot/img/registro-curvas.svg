@@ -1,0 +1,14 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 370" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="menta" x2="1" y2="0">
+      <stop stop-color="#59B4B9" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#087B83" stop-opacity=".38"/>
+    </linearGradient>
+    <linearGradient id="teal" x2="1" y2="1">
+      <stop stop-color="#249DA5" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#B2E1E1" stop-opacity=".45"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#teal)" d="M380 370c115-50 186-145 256-226C700 67 759 17 828 40c82 28 115 104 200 133 63 22 173 7 268-11 110-21 191 38 285 208Z"/>
+  <path fill="url(#menta)" d="M91 370c36-74 106-133 175-137 76-5 122 15 184 16 84 2 131-39 190-65 54-24 103-28 153-2 65 34 106 94 140 188Z"/>
+</svg>

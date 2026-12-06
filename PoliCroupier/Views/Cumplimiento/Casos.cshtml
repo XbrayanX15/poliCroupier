@@ -1,0 +1,36 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.CasoIncumplimiento>
+@{ Layout = "_Panel"; ViewData["Title"] = "Casos de cumplimiento"; }
+<partial name="_EncabezadoAdministrativo" model='("Casos de incumplimiento", "Consulta los casos y las decisiones relacionadas con pago, envío y entrega.", "revision")' />
+@if (Model.Count == 0)
+{
+    <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("△", "Sin casos de incumplimiento", "Aquí podrás revisar los casos por vencimiento de pago, envío o entrega.", "Reportes", "Indice", "Consultar mis reportes")' />
+}
+@foreach (var caso in Model)
+{
+    <article class="panel-bloque">
+        <h2>Operación @caso.OperacionId · @(caso.Tipo switch { 1 => "Pago vencido", 2 => "Envío vencido", _ => "Entrega vencida" })</h2>
+        <p>Detectado @caso.DetectadoEn.ToString("yyyy-MM-dd HH:mm") UTC</p>
+        @foreach (var reporte in ((IEnumerable<PoliCroupier.Dominio.Reporte>)ViewData["ReportesRelacionados"]!)
+            .Where(r => r.OperacionReportadaId == caso.OperacionId && r.TipoCasoIncumplimiento == caso.Tipo))
+        { <p><a asp-controller="Reportes" asp-action="Detalle" asp-route-id="@reporte.ReporteId">Consultar reporte vinculado @reporte.ReporteId</a></p> }
+        @if (caso.CerradoEn is not null)
+        {
+            <p>@caso.Decision</p>
+            @if (caso.ResponsableId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+            { <p><a asp-controller="Propuestas" asp-action="Indice" asp-route-casoOperacion="@caso.OperacionId" asp-route-casoTipo="@caso.Tipo">Preparar propuesta justificada</a></p> }
+        }
+        else if (caso.ResponsableId is null)
+        {
+            <form asp-action="Revisar" asp-route-id="@caso.OperacionId" asp-route-tipo="@caso.Tipo" method="post">
+                <button class="boton-panel">Tomar caso</button>
+            </form>
+        }
+        else if (caso.ResponsableId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+        {
+            <form class="panel-formulario" asp-action="Revisar" asp-route-id="@caso.OperacionId" asp-route-tipo="@caso.Tipo" method="post">
+                <label>Conclusión de la revisión <textarea name="decision" required maxlength="1000"></textarea></label>
+                <button class="boton-panel">Cerrar revisión</button>
+            </form>
+        }
+    </article>
+}

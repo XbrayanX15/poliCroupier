@@ -1,0 +1,21 @@
+﻿@model string
+@{
+    var trazado = Model switch {
+        "actividad" => "M3 5h18v14H3zM5 13h4l2-4 3 7 2-3h3",
+        "perfil" => "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-2a8 5 0 0 1 16 0v2",
+        "bolsa" => "M4 8h16l1 13H3zM8 9V7a4 4 0 1 1 8 0v2",
+        "etiqueta" => "M3 4h9l9 9-8 8-10-10zM7 8h.01",
+        "trofeo" => "M8 3h8v6a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v6m-4 2h8",
+        "caja" => "m12 3 9 5v8l-9 5-9-5V8zm-9 5 9 5 9-5m-9 5v8",
+        "revision" => "M8 5H5v16h14V5h-3M8 3h8v5H8zm0 11 2 2 5-5",
+        "mazo" => "m8 5 4-4 6 6-4 4zM5 8l6 6m4-4 7 7M3 21h12",
+        "bandera" => "M4 21V4m0 1c5-5 9 4 16-1v11c-7 5-11-4-16 1",
+        "estrella" => "m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9z",
+        "dialogo" => "M3 4h18v13H9l-6 4zm4 5h10m-10 4h7",
+        "escudo" => "m12 2 8 3v6c0 5-4 8-8 11-4-3-8-6-8-11V5zM12 8v4m0 3h.01",
+        "identidad" => "M3 5h18v14H3zM14 10h4m-4 4h4M8 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-3 5a3 3 0 0 1 6 0",
+        "ajustes" => "M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4",
+        _ => "M5 10h14v11H5zm3 0V7a4 4 0 1 1 8 0v3m-4 4v3"
+    };
+}
+<svg class="pc-icono-cuenta" viewBox="0 0 24 24" aria-hidden="true"><path d="@trazado"/></svg>

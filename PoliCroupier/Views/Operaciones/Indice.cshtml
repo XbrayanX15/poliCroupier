@@ -1,0 +1,155 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.OperacionSimulada>
+@{
+    var personal = ViewData["Personal"] is true;
+    Layout = personal ? "_Cuenta" : "_Panel";
+    var pagos = (IReadOnlyDictionary<int, PoliCroupier.Dominio.CumplimientoOperacionSimulada>)ViewData["Pagos"]!;
+    var articulos = (IReadOnlyDictionary<int, PoliCroupier.Controladores.ArticuloOperacion>)ViewData["Articulos"]!;
+    var contrapartes = (ILookup<int, string>)ViewData["Contrapartes"]!;
+    ViewData["Title"] = "Historial de operaciones";
+    string[] tipos = ["", "Compra", "Subasta", "Apuesta deportiva"];
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion @(personal ? "seguimiento-operacion" : "admin-operaciones")">
+@if (personal)
+{
+    var papel = ViewData["Papel"] as string;
+    <header class="seguimiento-banner">
+        <span class="pc-aviso-icono"><partial name="_IconoCuenta" model='(papel == "venta" ? "etiqueta" : "bolsa")' /></span>
+        <h1>@(papel switch { "venta" => "Mis ventas", "compra" => "Mis compras", _ => "Historial de operaciones" })</h1>
+        <p>@(papel switch { "venta" => "Consulta quién compró tus artículos y registra sus envíos.", "compra" => "Consulta a tus vendedores y da seguimiento al pago y la recepción.", _ => "Consulta tus compras, ventas, subastas y pronósticos simulados." })</p>
+        <small>Resultados del filtro: @ViewData["TotalOperaciones"]</small>
+    </header>
+    @if (papel is "compra" or "venta" && ViewData["EtapasOperaciones"] is IReadOnlyDictionary<int, int> cuentas)
+    {
+        var etiquetas = new[] { "Pendientes de pago", papel == "venta" ? "Pendientes de envío" : "En proceso de envío", "Enviadas", "Completadas" };
+        <dl class="seguimiento-etapas-resumen">
+            @for (var i = 0; i < etiquetas.Length; i++)
+            {
+                <div><dt>@etiquetas[i]</dt><dd>@cuentas.GetValueOrDefault(i + 1)</dd></div>
+            }
+            <div><dt>Pendientes de confirmación</dt><dd>@cuentas.GetValueOrDefault(5)</dd></div>
+        </dl>
+    }
+}
+else { <partial name="_EncabezadoAdministrativo" model='("Administrar operaciones", "Consulta participantes, importes y cumplimiento de las operaciones simuladas.", "ajustes")' /> }
+@if (!personal)
+{
+    <p><a class="ui-secundario" asp-action="Nueva">Registrar operación</a></p>
+}
+<form class="mercado-filtros" method="get">
+    @if (personal) { <input type="hidden" name="ambito" value="personal"><input type="hidden" name="papel" value="@ViewData["Papel"]"> }
+    <label>Folio <input name="folio" value="@ViewData["Folio"]" maxlength="64"></label>
+    <label>Tipo <select name="tipo">
+        <option value="">Todos</option>
+        @for (byte i = 1; i <= 3; i++)
+        {
+            <option value="@i" selected="@Equals(ViewData["Tipo"], i)">@(personal && i == 1 ? "Compras" : tipos[i])</option>
+        }
+        @if (personal && ViewData["Papel"] is null)
+        { <option value="4" selected="@Equals(ViewData["Tipo"], (byte)4)">Ventas</option> }
+    </select></label>
+    @if (personal)
+    {
+        <label>Estado <select name="estado"><option value="">Todos</option>
+            <option value="1" selected="@Equals(ViewData["EstadoOperacion"], (byte)1)">Pendientes</option>
+            <option value="2" selected="@Equals(ViewData["EstadoOperacion"], (byte)2)">Completadas</option>
+        </select></label>
+    }
+    <button class="boton-primario">Filtrar</button>
+</form>
+@if (Model.Count == 0)
+{
+    <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("▤", "Sin operaciones con estos filtros", "Prueba otro tipo o folio. Las nuevas operaciones aparecerán en tu historial.", "Operaciones", "Indice", "Limpiar filtros")' />
+}
+else if (personal)
+{
+    var funciones = (IReadOnlyDictionary<int, byte>)ViewData["Funciones"]!;
+    var fechas = (IReadOnlyDictionary<int, DateTime?>)ViewData["FechasHistorial"]!;
+    var pronosticos = (IReadOnlyDictionary<int, PoliCroupier.Dominio.PronosticoSimulado>)ViewData["Pronosticos"]!;
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+    foreach (var operacion in Model)
+    {
+        var pago = pagos.GetValueOrDefault(operacion.OperacionId);
+        var pronostico = pronosticos.GetValueOrDefault(operacion.OperacionId);
+        var articulo = articulos.GetValueOrDefault(operacion.OperacionId);
+        var funcion = funciones.GetValueOrDefault(operacion.OperacionId);
+        var papel = funcion switch { 1 => "Comprador", 2 => "Vendedor", 3 => "Adjudicado", _ => "Participante" };
+        var estado = operacion.EstadoOperacion == 2 ? "Completada" : pago?.PagadaEn is null ? (pago is null ? "Pendiente" : "Pendiente de pago")
+            : !pago.PagoHabilitaEnvio ? "Pendiente de confirmación" : pago.EnviadaEn is null ? "Pendiente de envío" : "Pendiente de recepción";
+        <article class="seguimiento-tarjeta historial-operacion">
+            <div class="seguimiento-foto">
+                @if (articulo is not null)
+                { <partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = articulo.ArticuloId }), string.Empty)' /> }
+                else
+                { <partial name="_IconoCuenta" model='(operacion.TipoOperacion == 3 ? "trofeo" : operacion.TipoOperacion == 2 ? "mazo" : "bolsa")' /> }
+            </div>
+            <div>
+                <small>@operacion.IdentificadorOperacion · @tipos[operacion.TipoOperacion] · @papel</small>
+                <h2>@(articulo?.Titulo ?? operacion.DescripcionSimulacion)</h2>
+                @if (contrapartes.Contains(operacion.OperacionId))
+                { <p>@(funcion == 2 ? "Comprador: " : "Vendedor: ")@string.Join(", ", contrapartes[operacion.OperacionId])</p> }
+            </div>
+            <div>
+                <span class="ui-etiqueta @(operacion.EstadoOperacion == 2 ? "ui-etiqueta--aprobada" : "ui-etiqueta--pendiente")">@estado</span>
+                @if ((pago?.Importe ?? pronostico?.ImporteFicticio) is decimal importe)
+                { <p><strong>@importe.ToString("C2", cultura) MXN simulados</strong></p> }
+                @if (fechas.GetValueOrDefault(operacion.OperacionId) is DateTime fecha)
+                { <small>@(operacion.EstadoOperacion == 2 ? "Finalizada" : "Última actividad") · @TimeZoneInfo.ConvertTimeFromUtc(fecha, zona).ToString("d MMM yyyy · HH:mm", cultura)</small> }
+                else
+                { <small>@(operacion.EstadoOperacion == 2 ? "Fecha de finalización sin registro" : "Fecha de actividad sin registro")</small> }
+            </div>
+            <a class="ui-secundario" asp-action="Detalle" asp-route-id="@operacion.OperacionId">Ver detalles <span aria-hidden="true">→</span></a>
+        </article>
+    }
+}
+else
+{
+    <div class="panel-tabla">
+    <table>
+        <thead><tr><th scope="col">Folio</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Operación</th><th scope="col">Importe</th><th scope="col">Acciones</th></tr></thead>
+        <tbody>
+        @foreach (var operacion in Model)
+        {
+            var pago = pagos.GetValueOrDefault(operacion.OperacionId);
+            <tr><td><a asp-action="Detalle" asp-route-id="@operacion.OperacionId" asp-route-administracion="@(!personal ? "true" : null)">@operacion.IdentificadorOperacion</a></td><td>@if (personal) { @tipos[operacion.TipoOperacion] } else { <span class="admin-chip admin-tipo-@operacion.TipoOperacion">@tipos[operacion.TipoOperacion]</span> }</td>
+                <td>@(operacion.EstadoOperacion == 2 ? "Completada" : pago is null ? "Pendiente" : pago.PagadaEn is null ? "Falta el pago" : pago.EnviadaEn is null ? "Falta el envío" : pago.EntregadaEn is null ? "Falta la entrega" : "Entrega confirmada")</td>
+                <td>
+                    @if (articulos.TryGetValue(operacion.OperacionId, out var articulo))
+                    {
+                        <div class="pc-operacion-articulo">
+                            <partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = articulo.ArticuloId }), string.Empty)' />
+                            <span>@articulo.Titulo</span>
+                        </div>
+                    }
+                    else
+                    {
+                        @operacion.DescripcionSimulacion
+                    }
+                    @if (contrapartes.Contains(operacion.OperacionId))
+                    {
+                        <small class="pc-texto-secundario">@string.Join(", ", contrapartes[operacion.OperacionId])</small>
+                    }
+                </td><td>@(pago is null ? "—" : $"$ {pago.Importe:N2} MXN")</td>
+                <td>
+                    @if (personal)
+                    {
+                        <a asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="operacion:4" asp-route-referencia="@operacion.OperacionId">Reportar</a>
+                        @if (operacion.EstadoOperacion == 2 && operacion.TipoOperacion != 3 && (User.IsInRole("Comprador") || User.IsInRole("Vendedor")))
+                        {
+                            <a asp-controller="Reputacion" asp-action="Calificar" asp-route-id="@operacion.OperacionId">Calificar</a>
+                        }
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}
+@if (ViewData["Siguiente"] is int siguiente)
+{
+    <a class="ui-pagina" asp-route-antesDe="@siguiente" asp-route-ambito="@(personal ? "personal" : null)" asp-route-papel="@ViewData["Papel"]" asp-route-folio="@ViewData["Folio"]" asp-route-tipo="@ViewData["Tipo"]" asp-route-estado="@ViewData["EstadoOperacion"]">Página siguiente</a>
+}
+
+</section>

@@ -1,0 +1,85 @@
+﻿@model IReadOnlyList<PoliCroupier.Controladores.CasoControversia>
+@{
+    var calificaciones = (IReadOnlyDictionary<int, PoliCroupier.Controladores.ContextoControversia>)ViewData["Calificaciones"]!;
+    var gestores = (IReadOnlyDictionary<string, string>)ViewData["GestoresResolutores"]!;
+    var resueltas = ViewData["Resueltas"] as bool?;
+    var pendientes = (int)ViewData["ControversiasPendientes"]!;
+    var cerradas = (int)ViewData["ControversiasResueltas"]!;
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime instante) => TimeZoneInfo.ConvertTimeFromUtc(instante, zona)
+        .ToString("d MMM yyyy · HH:mm", System.Globalization.CultureInfo.GetCultureInfo("es-MX"));
+}
+<section class="mercado-seccion reputacion-trabajo">
+    <partial name="_EncabezadoAdministrativo" model='("Controversias", "Revisa las solicitudes sobre calificaciones y registra una decisión justificada.", "dialogo")' />
+    <nav class="pc-estados-reportes reputacion-filtros" aria-label="Estado de controversias">
+        <a asp-action="Indice" asp-route-bandeja="true" aria-current="@(resueltas is null ? "page" : null)">Todas · @(pendientes + cerradas)</a>
+        <a asp-action="Indice" asp-route-bandeja="true" asp-route-resueltas="false" aria-current="@(resueltas is false ? "page" : null)">Pendientes · @pendientes</a>
+        <a asp-action="Indice" asp-route-bandeja="true" asp-route-resueltas="true" aria-current="@(resueltas is true ? "page" : null)">Resueltas · @cerradas</a>
+    </nav>
+    @if (TempData["Error"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+    @if (Model.Count == 0)
+    {
+        <div class="reputacion-vacio"><partial name="_IconoCuenta" model='"dialogo"' /><div><strong>Sin controversias en esta vista</strong><p>Usa las pestañas para consultar solicitudes pendientes o decisiones anteriores.</p></div></div>
+    }
+    @foreach (var resultado in Model)
+    {
+        var caso = resultado.Caso;
+        <article class="reputacion-expediente" id="controversia-@caso.ControversiaId">
+            <header>
+                <div><h2>Controversia #@caso.ControversiaId</h2><p>Presentada @Fecha(caso.PresentadaEn)</p></div>
+                <span class="resumen-admin-indicador @(caso.Decision is null ? "con-pendientes" : "al-dia")">@(caso.Decision is null ? "Pendiente" : "Resuelta")</span>
+            </header>
+            <div class="reputacion-caso">
+                <section>
+                    <h3>Contenido evaluado</h3>
+                    @if (calificaciones.TryGetValue(caso.CalificacionId, out var calificacion))
+                    {
+                        <dl class="reputacion-datos">
+                            <div><dt>Calificación</dt><dd>@calificacion.Estrellas de 5</dd></div>
+                            <div><dt>Evaluador</dt><dd>@calificacion.Evaluador</dd></div>
+                            <div><dt>Solicitante</dt><dd>@calificacion.Evaluado</dd></div>
+                        </dl>
+                        <p>@calificacion.Operacion</p>
+                        @if (calificacion.Resena is string resena) { <blockquote>@resena</blockquote> }
+                    }
+                    <h3>Motivo de inconformidad</h3>
+                    <p>@caso.MotivoInconformidad</p>
+                    <h3>Evidencias</h3>
+                    @if (resultado.Evidencias.Count == 0) { <p class="pc-texto-secundario">La solicitud no tiene adjuntos.</p> }
+                    <div class="reputacion-acciones">
+                        @foreach (var archivo in resultado.Evidencias)
+                        {
+                            <a class="ui-secundario" asp-action="Evidencia" asp-route-id="@caso.ControversiaId" asp-route-posicion="@archivo.PosicionEvidencia"><partial name="_IconoCuenta" model='"revision"' /> Evidencia @archivo.PosicionEvidencia</a>
+                        }
+                    </div>
+                </section>
+                <section class="reputacion-decision">
+                    <h3>Resolución</h3>
+                    @if (caso.Decision is null)
+                    {
+                        <p>Justifica la decisión antes de conservar u ocultar la calificación.</p>
+                        <form class="panel-formulario" method="post" asp-action="Resolver" asp-route-id="@caso.ControversiaId">
+                            <label for="justificacion-@caso.ControversiaId">Justificación</label>
+                            <textarea id="justificacion-@caso.ControversiaId" name="justificacion" maxlength="2000" required rows="4"></textarea>
+                            <div class="reputacion-acciones">
+                                <button class="boton-panel" name="ocultar" value="false" data-confirmacion="¿Confirmas que quieres mantener la calificación?">Mantener calificación</button>
+                                <button class="boton-primario" name="ocultar" value="true" data-confirmacion="¿Confirmas que quieres ocultar la calificación?">Ocultar calificación</button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <p><strong>@(caso.Decision == 1 ? "Ocultar calificación" : "Mantener calificación")</strong></p>
+                        <p>@caso.JustificacionResolucion</p>
+                        @if (caso.GestorResolutorUsuarioId is string id && gestores.TryGetValue(id, out var gestor)) { <p>Responsable: @gestor</p> }
+                        @if (caso.ResueltaEn is DateTime fecha) { <p>@Fecha(fecha)</p> }
+                    }
+                </section>
+            </div>
+        </article>
+    }
+    @if (ViewData["Siguiente"] is int siguiente)
+    {
+        <a class="ui-pagina" asp-route-bandeja="true" asp-route-resueltas="@resueltas" asp-route-antesDe="@siguiente">Página siguiente</a>
+    }
+</section>

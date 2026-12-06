@@ -1,0 +1,33 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.Usuario>
+@{ Layout = "_Panel"; ViewData["Title"] = "Usuarios y roles"; var roles = (ILookup<string, string>)ViewData["RolesPorCuenta"]!; }
+<partial name="_EncabezadoAdministrativo" model='("Usuarios y roles", "Consulta las cuentas y administra su estado y sus roles.", "perfil")' />
+<form class="panel-filtros" method="get">
+    <label>Nombre o correo <input name="buscar" value="@ViewData["Buscar"]"></label>
+    <button class="boton-panel">Buscar</button>
+</form>
+@if (Model.Count == 0) { <p class="ui-vacio">No se encontraron cuentas.</p> }
+else
+{
+    <div class="panel-tabla"><table>
+        <thead><tr><th scope="col">Nombre</th><th scope="col">Correo</th><th scope="col">Estado de cuenta</th><th scope="col">Verificación</th><th scope="col">Roles</th><th scope="col">Gestión</th></tr></thead>
+        <tbody>
+        @foreach (var cuenta in Model)
+        {
+            var iniciales = string.Concat(cuenta.NombreVisible.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Take(2)
+                .Select(p => System.Globalization.StringInfo.GetNextTextElement(p))).ToUpperInvariant();
+            <tr>
+                <td><span class="admin-persona"><span class="admin-avatar" aria-hidden="true">@iniciales</span><strong>@cuenta.NombreVisible</strong></span></td>
+                <td>@cuenta.Email</td>
+                <td><span class="admin-chip @(cuenta.EstadoCuenta == 1 ? "admin-positivo" : "admin-negativo")">@(cuenta.EstadoCuenta == 1 ? "Habilitada" : "Deshabilitada")</span></td>
+                <td><span class="admin-chip @(cuenta.EstadoVerificacion == 1 ? "admin-positivo" : cuenta.EstadoVerificacion == 2 ? "admin-negativo" : "admin-pendiente")">@(cuenta.EstadoVerificacion switch { 1 => "Verificada", 2 => "Rechazada", _ => "Pendiente" })</span></td>
+                <td><div class="admin-roles">@foreach (var rol in roles[cuenta.Id]) { <span class="admin-chip">@rol</span> }</div></td>
+                <td><a class="ui-secundario" asp-action="Detalle" asp-route-id="@cuenta.Id">Ver cuenta</a></td>
+            </tr>
+        }
+        </tbody>
+    </table></div>
+}
+@if (ViewData["Siguiente"] is string siguiente)
+{
+    <a class="ui-pagina" asp-route-despuesDe="@siguiente" asp-route-buscar="@ViewData["Buscar"]">Página siguiente</a>
+}

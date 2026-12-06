@@ -1,0 +1,215 @@
+@model PoliCroupier.Dominio.OperacionSimulada
+@{ var administracion = User.IsInRole("Administrador") && Context.Request.Query["administracion"] == "true"; Layout = administracion ? "_Panel" : "_Cuenta"; ViewData["Title"] = "Detalle de operación"; }
+@{
+    var cultura = System.Globalization.CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime instante) => TimeZoneInfo.ConvertTimeFromUtc(instante, zona).ToString("d MMM yyyy · HH:mm", cultura);
+    var rolParticipante = ViewData["Funcion"] as byte?;
+    var contraparte = rolParticipante == 2 ? "comprador" : "vendedor";
+    var actores = ViewData["ActoresHitos"] as IReadOnlyDictionary<short, (string Nombre, string? Observaciones)>;
+}
+@section Estilos { <link rel="stylesheet" href="~/css/seguimiento-operaciones.css" asp-append-version="true"> }
+<section class="mercado-seccion seguimiento-operacion">
+<header class="seguimiento-banner">
+    <h1>Seguimiento de operación</h1>
+    <p>Folio @Model.IdentificadorOperacion · Operación simulada</p>
+</header>
+<div class="seguimiento-tarjeta">
+    <span class="mercado-etiqueta">@(Model.EstadoOperacion == 2 ? "Completada" : "Pendiente")</span>
+    @if (administracion)
+{
+    <partial name="_EncabezadoAdministrativo" model='("Seguimiento de operación", "Consulta el folio, los participantes y el cumplimiento de la operación.", "ajustes")' />
+    <p><a class="ui-secundario" asp-action="Indice">Volver a operaciones</a></p>
+}
+<h1>@(Model.TipoOperacion switch { 1 => "Compra simulada", 2 => "Subasta simulada", _ => "Pronóstico deportivo" })</h1>
+
+    @if (ViewData["ArticuloOperacion"] is PoliCroupier.Controladores.ArticuloOperacion articulo)
+    {
+        <div class="seguimiento-articulo">
+            <div class="seguimiento-foto">
+                <partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Imagen", "Mercado", new { id = articulo.ArticuloId }), articulo.Titulo)' />
+            </div>
+            <div><h2>@articulo.Titulo</h2><p>@articulo.Descripcion</p></div>
+        </div>
+    }
+    else { <p>@Model.DescripcionSimulacion</p> }
+    @if (ViewData["Contraparte"] is IReadOnlyList<string> nombres && nombres.Count > 0) { <p>@(rolParticipante is 1 or 2 or 3 ? (rolParticipante == 2 ? "Comprador" : "Vendedor") : "Participantes"): @string.Join(", ", nombres)</p> }
+    @if (ViewData["Cumplimiento"] is PoliCroupier.Dominio.CumplimientoOperacionSimulada importeCiclo)
+    { <p class="seguimiento-importe">@importeCiclo.Importe.ToString("C2", cultura) MXN simulados</p> }
+    @if (ViewData["Pronostico"] is PoliCroupier.Dominio.PronosticoSimulado pronostico)
+    { <p><a asp-controller="Deportes" asp-action="Detalle" asp-route-id="@pronostico.EventoDeportivoId">Ver encuentro y resultado</a></p> }
+</div>
+    @if (TempData["ErrorCumplimiento"] is string error) { <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p> }
+    @if (ViewData["Cumplimiento"] is PoliCroupier.Dominio.CumplimientoOperacionSimulada ciclo)
+    {
+        var admin = ViewData["PuedeIntervenirCumplimiento"] is true;
+        var funcionCiclo = ViewData["Funcion"] is byte funcionActor ? funcionActor : (byte)0;
+        var comprador = funcionCiclo is 1 or 3;
+        var ahora = DateTime.UtcNow;
+        var esperaConfirmacion = ciclo.PagadaEn is not null && !ciclo.PagoHabilitaEnvio;
+        var vencido = PoliCroupier.Servicios.CicloComercial.TipoVencido(ciclo, ahora);
+        <div class="seguimiento-tarjeta"><h2>Etapas de la operación</h2>
+        @if (vencido != 0) { <p role="status">@(vencido switch { 1 => "Pago vencido", 2 => "Envío vencido", _ => "Entrega vencida" }) · sujeto a revisión humana.</p> }
+        @if (vencido != 0 && funcionCiclo != 0)
+        {
+            <p><a class="ui-secundario seguimiento-accion" asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="@($"operacion:{vencido + 5}")" asp-route-referencia="@Model.OperacionId"><partial name="_IconoCuenta" model='"bandera"' /> @(vencido == 1 && funcionCiclo == 2 ? "Informar que no recibí el pago" : "Reportar el incumplimiento")</a></p>
+        }
+        <ol class="pc-linea-operacion etapas-operacion" aria-label="Seguimiento de la operación">
+            <li data-hecho="sí">
+                <partial name="_IconoCuenta" model='"revision"' />
+                <strong>1. Operación registrada</strong><small>@Fecha(ciclo.AcordadaEn)</small>
+            </li>
+            <li data-hecho="@(ciclo.PagadaEn is not null ? "sí" : null)" aria-current="@(ciclo.PagadaEn is null ? "step" : null)" data-incidencia="@(vencido == 1 ? "true" : null)">
+                <partial name="_IconoCuenta" model='"actividad"' />
+                <strong>2. Pago registrado</strong><span>@(ciclo.PagadaEn is null ? "Pendiente · comprador" : "Registrado")</span>
+                @if (ciclo.PagoVenceEn is DateTime limitePago && ciclo.PagadaEn is null) { <small>Límite: @Fecha(limitePago)</small> }
+                @if (ciclo.PagadaEn is DateTime pagado) { <small>@Fecha(pagado)</small> }
+                @if (actores?.TryGetValue(213, out var registro) == true)
+                { <small>Registrado por @registro.Nombre</small> }
+            </li>
+            <li data-hecho="@(ciclo.PagoConfirmadoEn is not null ? "sí" : null)" aria-current="@(esperaConfirmacion ? "step" : null)">
+                <partial name="_IconoCuenta" model='"revision"' />
+                <strong>3. Pago confirmado</strong><span>@(ciclo.PagoConfirmadoEn is not null ? "Confirmado" : ciclo.PagoHabilitaEnvio ? "Histórico sin confirmación registrada" : "Por confirmar · vendedor")</span>
+                @if (ciclo.PagoConfirmadoEn is DateTime confirmado)
+                {
+                    <small>Confirmado @Fecha(confirmado)</small>
+                    @if (actores?.TryGetValue(227, out var vendedorPago) == true)
+                    { <small>Vendedor: @vendedorPago.Nombre · @vendedorPago.Observaciones</small> }
+                    else if (actores?.TryGetValue(228, out var adminPago) == true)
+                    { <small>Administración: @adminPago.Nombre · @adminPago.Observaciones</small> }
+                }
+            </li>
+            <li data-hecho="@(ciclo.EnviadaEn is not null ? "sí" : null)" aria-current="@(ciclo.PagoHabilitaEnvio && ciclo.EnviadaEn is null ? "step" : null)" data-incidencia="@(vencido == 2 ? "true" : null)">
+                <partial name="_IconoCuenta" model='"caja"' />
+                <strong>4. Envío</strong><span>@(ciclo.EnviadaEn is null ? "Por registrar · vendedor" : "Registrado")</span>
+                @if (ciclo.EnvioVenceEn is DateTime limiteEnvio && ciclo.EnviadaEn is null) { <small>Límite: @Fecha(limiteEnvio)</small> }
+                @if (ciclo.EnviadaEn is DateTime enviado)
+                {
+                    <small>@Fecha(enviado)</small>
+                    @if (actores?.TryGetValue(214, out var envio) == true)
+                    {
+                        <small>Registrado por @envio.Nombre</small>
+                        @if (!string.IsNullOrWhiteSpace(envio.Observaciones)) { <small>@envio.Observaciones</small> }
+                    }
+                    @if (!string.IsNullOrWhiteSpace(ciclo.ReferenciaEnvio)) { <small>Referencia: @ciclo.ReferenciaEnvio</small> }
+                }
+            </li>
+            <li data-hecho="@(ciclo.EntregadaEn is not null ? "sí" : null)" aria-current="@(ciclo.EnviadaEn is not null && ciclo.EntregadaEn is null ? "step" : null)" data-incidencia="@(vencido == 3 ? "true" : null)">
+                <partial name="_IconoCuenta" model='"identidad"' />
+                <strong>5. Recepción</strong><span>@(ciclo.EntregadaEn is null ? "Por confirmar · comprador" : "Confirmada")</span>
+                @if (ciclo.EntregaVenceEn is DateTime limiteEntrega && ciclo.EntregadaEn is null) { <small>Límite: @Fecha(limiteEntrega)</small> }
+                @if (ciclo.EntregadaEn is DateTime entregado)
+                {
+                    <small>@Fecha(entregado)</small>
+                    @if (actores?.TryGetValue(215, out var recepcion) == true)
+                    {
+                        <small>Confirmada por @recepcion.Nombre</small>
+                        @if (!string.IsNullOrWhiteSpace(recepcion.Observaciones)) { <small>@recepcion.Observaciones</small> }
+                    }
+                }
+            </li>
+            <li data-hecho="@(Model.EstadoOperacion == 2 ? "sí" : null)">
+                <partial name="_IconoCuenta" model='"revision"' />
+                <strong>6. Operación completada</strong><span>@(Model.EstadoOperacion == 2 ? "Completada" : "Tras confirmar la recepción")</span>
+            </li>
+        </ol>
+        @foreach (var resultado in (IEnumerable<PoliCroupier.Dominio.EventoAuditoria>)ViewData["ResultadosCumplimiento"]!)
+        {
+            <p>@Fecha(resultado.OcurridoEn) · @(resultado.AccionCodigo switch { 224 => "Pago no confirmado", 225 => "Envío no confirmado", _ => "Entrega no confirmada" }) · @resultado.JustificacionHistorica</p>
+        }
+        @if (admin && ciclo.EntregadaEn is null && !esperaConfirmacion)
+        {
+            var pasoActual = ciclo.PagadaEn is null ? 1 : ciclo.EnviadaEn is null ? 2 : 3;
+            <details><summary>Registrar resultado simulado no confirmado</summary>
+                <form class="mercado-formulario" asp-controller="Cumplimiento" asp-action="RegistrarResultadoNoConfirmado" asp-route-id="@Model.OperacionId" method="post">
+                    <input type="hidden" name="paso" value="@pasoActual">
+                    <label>Justificación ficticia <textarea name="justificacion" required maxlength="500"></textarea></label>
+                    <button class="boton-primario">Registrar resultado</button>
+                </form>
+            </details>
+        }
+        @if (ciclo.PagadaEn is null && (comprador || admin) && PoliCroupier.Servicios.CicloComercial.EnPlazo(ahora, ciclo.PagoVenceEn))
+        {
+            <form asp-controller="Cumplimiento" asp-action="Confirmar" asp-route-id="@Model.OperacionId" method="post">
+                <label>Observaciones opcionales <input name="observaciones" maxlength="500"></label>
+                <button class="boton-primario" name="paso" value="1" data-confirmacion="¿Registrar el pago simulado?">Registrar pago simulado</button>
+            </form>
+        }
+        else if (esperaConfirmacion)
+        {
+            <p class="ui-aviso">@(comprador ? "Tu pago simulado se registró. Espera la confirmación del vendedor." : "El comprador registró el pago simulado. La confirmación es necesaria para habilitar el envío.")</p>
+            @if (funcionCiclo == 2 || admin)
+            {
+                <div class="seguimiento-pago-acciones">
+                <details class="panel-bloque seguimiento-confirmacion">
+                    <summary class="boton-primario">@(funcionCiclo == 2 ? "Confirmar pago recibido" : "Simular confirmación administrativa")</summary>
+                    <div class="seguimiento-articulo">
+                        @if (ViewData["ArticuloOperacion"] is PoliCroupier.Controladores.ArticuloOperacion fichaPago)
+                        {
+                            <div class="seguimiento-foto"><partial name="_FotoArticulo" model='(fichaPago.Imagen, Url.Action("Imagen", "Mercado", new { id = fichaPago.ArticuloId }), fichaPago.Titulo)' /></div>
+                            <p><strong>@fichaPago.Titulo</strong></p>
+                        }
+                    </div>
+                    <p>Folio @Model.IdentificadorOperacion · @ciclo.Importe.ToString("C2", cultura) MXN simulados · @Fecha(ciclo.PagadaEn!.Value)</p>
+                    @if (funcionCiclo == 2 && ViewData["Contraparte"] is IReadOnlyList<string> partesPago && partesPago.Count == 1) { <p>Comprador: @partesPago[0]</p> }
+                    @if (actores?.TryGetValue(213, out var registroPago) == true && !string.IsNullOrWhiteSpace(registroPago.Observaciones))
+                    { <p>@registroPago.Observaciones</p> }
+                    <p class="ui-aviso">Esta es una operación simulada.</p>
+                    <form class="mercado-formulario" asp-controller="Cumplimiento" asp-action="Confirmar" asp-route-id="@Model.OperacionId" method="post">
+                        <label>@(funcionCiclo == 2 ? "Observaciones opcionales" : "Justificación administrativa") <textarea name="observaciones" maxlength="500" required="@(funcionCiclo != 2)"></textarea></label>
+                        <div class="seguimiento-acciones"><a class="ui-secundario" asp-action="Detalle" asp-route-id="@Model.OperacionId">Cancelar</a>
+                        <button class="boton-primario" name="paso" value="4">Confirmar pago</button></div>
+                    </form>
+                </details>
+                @if (funcionCiclo == 2)
+                {
+                    <a class="ui-secundario seguimiento-accion" asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="operacion:14" asp-route-referencia="@Model.OperacionId"><partial name="_IconoCuenta" model='"bandera"' /> Informar pago no recibido</a>
+                }
+                </div>
+            }
+        }
+        else if (ciclo.PagoHabilitaEnvio && ciclo.EnviadaEn is null && (funcionCiclo == 2 || admin) && PoliCroupier.Servicios.CicloComercial.EnPlazo(ahora, ciclo.EnvioVenceEn))
+        {
+            <form asp-controller="Cumplimiento" asp-action="Confirmar" asp-route-id="@Model.OperacionId" method="post">
+                <label>Observaciones ficticias del envío <input name="observaciones" maxlength="500"></label>
+                <button class="boton-primario" name="paso" value="2">@(funcionCiclo == 2 ? "Registrar envío" : "Registrar envío como administrador")</button>
+            </form>
+        }
+        else if (ciclo.EnviadaEn is not null && ciclo.EntregadaEn is null && (comprador || admin) && PoliCroupier.Servicios.CicloComercial.EnPlazo(ahora, ciclo.EntregaVenceEn))
+        {
+            <form asp-controller="Cumplimiento" asp-action="Confirmar" asp-route-id="@Model.OperacionId" method="post">
+                <button class="boton-primario" name="paso" value="3" data-confirmacion="¿Confirmas que recibiste el artículo?">Confirmar recepción</button>
+            </form>
+        }
+        </div>
+    }
+    @if (ViewData["Funcion"] is byte funcion)
+    {
+        <p>Participación: @(funcion switch { 1 => "Comprador", 2 => "Vendedor", 3 => "Adjudicado", _ => "Pronosticador" })</p>
+        var otorgada = ViewData["CalificacionOtorgada"] as PoliCroupier.Dominio.Calificacion;
+        var puedeCalificar = otorgada is null && Model.EstadoOperacion == 2 && Model.TipoOperacion is 1 or 2
+            && ViewData["Cumplimiento"] is PoliCroupier.Dominio.CumplimientoOperacionSimulada { PagadaEn: not null, EntregadaEn: not null }
+            && User.IsInRole(funcion == 2 ? "Vendedor" : "Comprador");
+        <div class="seguimiento-acciones">
+            @if (puedeCalificar)
+            {
+                <a class="boton-primario seguimiento-accion" asp-controller="Reputacion" asp-action="Calificar" asp-route-id="@Model.OperacionId">Calificar @contraparte</a>
+            }
+            <a class="ui-secundario seguimiento-accion" asp-controller="Reportes" asp-action="Nuevo" asp-route-destino="operacion:4" asp-route-referencia="@Model.OperacionId"><partial name="_IconoCuenta" model='"bandera"' /> Reportar operación</a>
+        </div>
+        @if (otorgada is not null)
+        {
+            <section class="seguimiento-tarjeta seguimiento-calificacion">
+                <span class="mercado-etiqueta">Calificación registrada</span>
+                <h2>Ya calificaste al @contraparte</h2>
+                @if (ViewData["Contraparte"] is IReadOnlyList<string> evaluados && evaluados.Count == 1) { <p><strong>@evaluados[0]</strong></p> }
+                @if (otorgada.OcultadaEn is null)
+                {
+                    <p class="seguimiento-estrellas"><span aria-hidden="true">@(new string('★', otorgada.Estrellas))@(new string('☆', 5 - otorgada.Estrellas))</span> <strong>@otorgada.Estrellas de 5 estrellas</strong></p>
+                    @if (ViewData["ResenaOtorgada"] is string resena) { <blockquote>@resena</blockquote> }
+                    <p><small>@Fecha(otorgada.PublicadaEn)</small></p>
+                }
+            </section>
+        }
+    }
+</section>

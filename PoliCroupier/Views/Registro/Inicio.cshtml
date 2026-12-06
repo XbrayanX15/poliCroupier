@@ -1,0 +1,145 @@
+﻿@model PoliCroupier.Servicios.DatosRegistro
+@inject TimeProvider Reloj
+@{
+    Layout = "_Mercado";
+    ViewData["Title"] = "Crea tu cuenta";
+    var mexico = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var limiteNacimiento = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Reloj.GetUtcNow(), mexico).DateTime)
+        .AddYears(-18).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    var pasoPersonalConError = new[] { "Nombre", "ApellidoPaterno", "ApellidoMaterno", "Nacimiento" }
+        .Any(campo => ViewData.ModelState[campo]?.Errors.Count > 0);
+    var pasoCuentaConError = new[] { "NombreUsuario", "Correo", "Contrasena", "Confirmacion", "Modalidad" }
+        .Any(campo => ViewData.ModelState[campo]?.Errors.Count > 0);
+    var pasoInicial = pasoPersonalConError ? 1 : pasoCuentaConError ? 2 : ViewData.ModelState.IsValid ? 1 : 3;
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/acceso.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/registro.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/acceso.js" asp-append-version="true" defer></script>
+    <script src="~/js/registro.js" asp-append-version="true" defer></script>
+}
+<section class="registro registro-pagina"><div class="registro-composicion">
+    <aside class="registro-presentacion" aria-label="Sobre Poli Croupier">
+        <p class="registro-ceja">Únete a la comunidad</p>
+        <p class="registro-lema">Crea tu cuenta<br> en Poli Croupier<span>.</span></p>
+        <p class="registro-introduccion">Participa en subastas, explora eventos de apuestas simuladas y forma parte de una comunidad segura y confiable.</p>
+        <ul class="registro-beneficios">
+            <li><span class="registro-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 4-4 7 7-4 4zM7 9l7 7m0-6L4 20l-2-2L12 8m3 13h7"/></svg></span><div><strong>Subastas únicas</strong><p>Descubre artículos especiales.</p></div></li>
+            <li><span class="registro-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 3v6m-5 0h10"/></svg></span><div><strong>Apuestas simuladas</strong><p>Participa en eventos sin dinero real.</p></div></li>
+            <li><span class="registro-icono"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3zM19 5a2.5 2.5 0 0 1 0 5m1 4a4 4 0 0 1 3 4v2M5 5a2.5 2.5 0 0 0 0 5m-1 4a4 4 0 0 0-3 4v2"/></svg></span><div><strong>Comunidad verificada</strong><p>Intercambia, califica y gana reputación.</p></div></li>
+        </ul>
+        <div class="registro-escena" aria-hidden="true">
+            <img class="registro-camara" src="~/img/registro-camara.png" asp-append-version="true" alt="" width="720" height="480">
+        </div>
+    </aside>
+    <section class="acceso-tarjeta registro-tarjeta" aria-labelledby="titulo-acceso">
+
+        <h1 id="titulo-acceso">Crear cuenta</h1>
+        <p class="registro-subtitulo">Solo te tomará unos minutos.</p>
+        <ol class="registro-progreso" aria-label="Progreso del registro">
+            <li data-progreso="1" aria-current="step"><span aria-hidden="true">1</span> Datos personales</li>
+            <li data-progreso="2"><span aria-hidden="true">2</span> Configuración de cuenta</li>
+            <li data-progreso="3"><span aria-hidden="true">3</span> Verificación de identidad</li>
+        </ol>
+        <form class="registro-formulario" asp-action="Inicio" method="post" enctype="multipart/form-data" data-registro data-inicial="@pasoInicial">
+            <input type="hidden" name="returnUrl" value="@ViewData["Retorno"]">
+            <div asp-validation-summary="ModelOnly" class="registro-errores" role="alert"></div>
+            <p class="registro-errores" data-error-paso role="alert" hidden></p>
+            <section class="registro-paso" data-paso="1" aria-labelledby="registro-personal">
+                <h2 id="registro-personal" tabindex="-1">Datos personales</h2>
+                <p class="aviso-acceso">Usa datos de identidad ficticios. Debes tener al menos 18 años cumplidos.</p>
+                <div class="registro-campos">
+                    <label asp-for="Nombre">Nombre(s)
+                        <span class="campo-acceso"><input asp-for="Nombre" autocomplete="given-name" required maxlength="60"></span> <span asp-validation-for="Nombre"></span>
+                    </label>
+                    <label asp-for="ApellidoPaterno">Apellido paterno
+                        <span class="campo-acceso"><input asp-for="ApellidoPaterno" autocomplete="family-name" required maxlength="45"></span> <span asp-validation-for="ApellidoPaterno"></span>
+                    </label>
+                    <label asp-for="ApellidoMaterno">Apellido materno <small>(opcional)</small>
+                        <span class="campo-acceso"><input asp-for="ApellidoMaterno" maxlength="45"></span> <span asp-validation-for="ApellidoMaterno"></span>
+                    </label>
+                    <label asp-for="Nacimiento">Fecha de nacimiento
+                        <span class="campo-acceso"><input asp-for="Nacimiento" type="date" autocomplete="bday" min="1900-01-01" max="@limiteNacimiento" required></span> <span asp-validation-for="Nacimiento"></span>
+                    </label>
+                </div>
+            </section>
+            <section class="registro-paso" data-paso="2" aria-labelledby="registro-cuenta">
+                <h2 id="registro-cuenta" tabindex="-1">Configuración de cuenta</h2>
+                <div class="registro-campos">
+                    <label asp-for="NombreUsuario">Nombre de usuario
+                        <span class="campo-acceso"><input asp-for="NombreUsuario" autocomplete="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9._\-]{3,40}" aria-describedby="registro-alias"></span> <span asp-validation-for="NombreUsuario"></span>
+                    </label>
+                    <div class="registro-campo">
+                        <label asp-for="Correo">Correo electrónico</label>
+                        <span class="campo-acceso"><input asp-for="Correo" type="email" autocomplete="email" required maxlength="256" aria-describedby="registro-correo-error"></span>
+                        <span id="registro-correo-error" asp-validation-for="Correo"></span>
+                        @if (ViewData["CorreoRegistrado"] is true)
+                        {
+                            <a class="registro-iniciar" asp-controller="Acceso" asp-action="Inicio" asp-route-returnUrl="@ViewData["Retorno"]">Iniciar sesión</a>
+                        }
+                    </div>
+                </div>
+                <p id="registro-alias" class="aviso-acceso">Usuario: de 3 a 40 caracteres, con letras, números, puntos, guiones o guion bajo.</p>
+                <div class="registro-campos">
+                    <div class="registro-campo">
+                        <label asp-for="Contrasena">Contraseña</label>
+                        <span class="campo-acceso registro-contrasena">
+                            <input asp-for="Contrasena" autocomplete="new-password" required minlength="8" maxlength="128" aria-describedby="registro-clave" data-campo-clave>
+                            <button type="button" class="registro-ver-clave" data-ver-clave aria-controls="Contrasena" aria-pressed="false" aria-label="Mostrar contraseña" hidden>
+                                <partial name="_IconoVisibilidadContrasena" />
+                            </button>
+                        </span>
+                        <span asp-validation-for="Contrasena"></span>
+                    </div>
+                    <div class="registro-campo">
+                        <label asp-for="Confirmacion">Confirmar contraseña</label>
+                        <span class="campo-acceso registro-contrasena">
+                            <input asp-for="Confirmacion" autocomplete="new-password" required maxlength="128" data-campo-clave>
+                            <button type="button" class="registro-ver-clave" data-ver-clave aria-controls="Confirmacion" aria-pressed="false" aria-label="Mostrar contraseña" hidden>
+                                <partial name="_IconoVisibilidadContrasena" />
+                            </button>
+                        </span>
+                        <span asp-validation-for="Confirmacion"></span>
+                    </div>
+                </div>
+                <p id="registro-clave" class="aviso-acceso">Usa al menos ocho caracteres, con mayúscula, minúscula, número y símbolo.</p>
+                <fieldset class="modalidades registro-modalidades">
+                    <legend>Modalidad comercial</legend>
+                    <label><input type="radio" name="Modalidad" value="1" checked="@(Model.Modalidad == 1)" required><strong>Comprador</strong><small>Compra, puja y pronostica.</small></label>
+                    <label><input type="radio" name="Modalidad" value="2" checked="@(Model.Modalidad == 2)" required><strong>Vendedor</strong><small>Publica y vende artículos.</small></label>
+                    <label><input type="radio" name="Modalidad" value="3" checked="@(Model.Modalidad == 3)" required><strong>Ambas</strong><small>Compra y vende.</small></label>
+                </fieldset>
+                <span asp-validation-for="Modalidad"></span>
+            </section>
+            <section class="registro-paso" data-paso="3" aria-labelledby="registro-identidad">
+                <h2 id="registro-identidad" tabindex="-1">Verificación de identidad</h2>
+                <p class="aviso-acceso">Puedes iniciar sesión y explorar sin verificarte. Para comprar, publicar, pujar o registrar pronósticos, necesitas que se apruebe tu expediente.</p>
+                <fieldset class="modalidades registro-modalidades registro-identidad">
+                    <legend>¿Cuándo quieres presentar el expediente?</legend>
+                    <label><input type="radio" name="PresentarIdentidad" value="true" checked="@Model.PresentarIdentidad"><strong>Ahora</strong><small>Generaremos las constancias ficticias si no adjuntas las plantillas.</small></label>
+                    <label><input type="radio" name="PresentarIdentidad" value="false" checked="@(!Model.PresentarIdentidad)"><strong>Más tarde</strong><small>Podrás presentarlo desde Mi identidad ficticia.</small></label>
+                </fieldset>
+                <details data-adjuntos>
+                    <summary>Adjuntar plantillas ficticias opcionales</summary>
+                    <p class="aviso-acceso">Utiliza ambas plantillas sin modificar. <a asp-controller="Identidad" asp-action="Plantilla" asp-route-tipo="1">Descargar identificación</a> · <a asp-controller="Identidad" asp-action="Plantilla" asp-route-tipo="2">Descargar comprobante</a></p>
+                    <div class="registro-campos">
+                        <label asp-for="IdentificacionDemo">Identificación <input asp-for="IdentificacionDemo" type="file" accept=".txt"></label>
+                        <label asp-for="ComprobanteDemo">Comprobante <input asp-for="ComprobanteDemo" type="file" accept=".txt"></label>
+                    </div>
+                </details>
+            </section>
+            <div class="registro-acciones">
+
+                <div>
+                    <button type="button" class="registro-anterior" data-anterior hidden>Anterior</button>
+                    <button type="button" class="boton-primario" data-continuar hidden>Continuar</button>
+                    <button type="submit" class="boton-primario" data-finalizar>Finalizar registro</button>
+                </div>
+            </div>
+        </form>
+        <p class="registro-alternativa">¿Ya tienes una cuenta? <a asp-controller="Acceso" asp-action="Inicio" asp-route-returnUrl="@ViewData["Retorno"]">Inicia sesión</a></p>
+    </section>
+</div>
+</section>

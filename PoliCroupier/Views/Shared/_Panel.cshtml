@@ -1,0 +1,28 @@
+﻿@{ Layout = "_Identidad"; }
+@section Estilos {
+    <link rel="stylesheet" href="~/css/panel.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/espacio-administrativo.css" asp-append-version="true">
+    @await RenderSectionAsync("Estilos", required: false)
+}
+@section Scripts {
+    <script src="~/js/administracion-presentacion.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}
+<a class="ui-salto" href="#contenido-principal">Saltar al contenido</a>
+<div class="panel">
+    <header class="panel-cabecera">
+        <a asp-controller="Acceso" asp-action="Sesion"><partial name="_Marca" /></a>
+        <nav class="panel-enlaces-plataforma" aria-label="Plataforma">
+            <a asp-controller="Mercado" asp-action="Inicio">Inicio</a>
+            <a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="1">Mercado</a>
+            <a asp-controller="Mercado" asp-action="Catalogo" asp-route-modalidad="2">Subastas</a>
+            <a asp-controller="Deportes" asp-action="Indice">Apuestas</a>
+        </nav>
+        <partial name="_BusquedaMercado" model="(byte)1" />
+        <partial name="_MenuCuenta" model="true" />
+    </header>
+    <partial name="_MenuAdministrativo" />
+    <main id="contenido-principal" tabindex="-1" class="panel-contenido">
+        @RenderBody()
+    </main>
+</div>

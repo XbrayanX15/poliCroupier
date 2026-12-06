@@ -1,0 +1,65 @@
+﻿@model PoliCroupier.Controladores.InformeResumen
+@{
+    Layout = "_Panel";
+    ViewData["Title"] = "Reportes generales";
+    string[] categorias = ["usuarios", "reportes", "sanciones", "operaciones"];
+    string[] etiquetas = Model.Categoria switch
+    {
+        "usuarios" => ["Deshabilitada", "Habilitada"],
+        "reportes" => ["", "Recibido", "En revisión", "Información solicitada", "Resuelto", "Rechazado"],
+        "sanciones" => ["Advertencia", "Suspensión", "Baja definitiva"],
+        _ => ["", "Pendiente", "Completada"]
+    };
+}
+<partial name="_EncabezadoAdministrativo" model='("Reportes generales", "Explora usuarios, reportes, sanciones y operaciones con los filtros disponibles.", "actividad")' />
+<nav class="panel-filtros admin-pestanas" aria-label="Tipo de reporte">
+    @foreach (var categoria in categorias)
+    {
+        <a class="boton-panel" asp-route-categoria="@categoria" aria-current="@(categoria == Model.Categoria ? "page" : null)">@char.ToUpperInvariant(categoria[0])@categoria[1..]</a>
+    }
+</nav>
+<form class="panel-filtros panel-bloque" method="get">
+    <input type="hidden" name="categoria" value="@Model.Categoria">
+    <label>@(Model.Categoria == "sanciones" ? "Tipo" : "Estado") <select name="estado">
+        <option value="">Todos</option>
+        @for (var i = 0; i < etiquetas.Length; i++)
+        {
+            if (etiquetas[i].Length > 0) { <option value="@i" selected="@Equals(ViewData["Estado"], i)">@etiquetas[i]</option> }
+        }
+    </select></label>
+    @if (Model.Categoria is "reportes" or "sanciones")
+    {
+        <label>Desde (UTC) <input type="date" name="desde" value="@ViewData["Desde"]"></label>
+        <label>Hasta (UTC) <input type="date" name="hasta" value="@ViewData["Hasta"]"></label>
+    }
+    <button class="boton-panel">Aplicar filtros</button>
+</form>
+<p class="admin-resumen-cifras"><strong>@Model.Total</strong><span>Total con los filtros seleccionados</span></p>
+@if (Model.Filas.Count > 0)
+{
+    <section class="panel-bloque admin-distribucion" aria-labelledby="titulo-distribucion">
+        <h2 id="titulo-distribucion">Distribución de los registros de esta página</h2>
+        @foreach (var grupo in Model.Filas.GroupBy(f => f.Estado).OrderBy(f => f.Key))
+        {
+            <div><span>@etiquetas[grupo.Key]</span><meter min="0" max="@Model.Filas.Count" value="@grupo.Count()" aria-label="@etiquetas[grupo.Key]"></meter><strong>@grupo.Count()</strong></div>
+        }
+    </section>
+    <div class="panel-tabla"><table>
+        <thead><tr><th scope="col">Referencia</th><th scope="col">Concepto</th><th scope="col">Fecha UTC</th><th scope="col">Estado o tipo</th></tr></thead>
+        <tbody>
+        @foreach (var fila in Model.Filas)
+        {
+            <tr><td>@fila.Folio</td><td>@fila.Concepto</td><td>@fila.Fecha?.ToString("yyyy-MM-dd HH:mm")</td><td>@etiquetas[fila.Estado]</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
+else { <p class="ui-vacio">No hay registros que coincidan con estos filtros.</p> }
+@if (Model.Pagina > 1)
+{
+    <a class="ui-pagina" asp-route-categoria="@Model.Categoria" asp-route-estado="@ViewData["Estado"]" asp-route-desde="@ViewData["Desde"]" asp-route-hasta="@ViewData["Hasta"]" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a>
+}
+@if (Model.Pagina * 25 < Model.Total)
+{
+    <a class="ui-pagina" asp-route-categoria="@Model.Categoria" asp-route-estado="@ViewData["Estado"]" asp-route-desde="@ViewData["Desde"]" asp-route-hasta="@ViewData["Hasta"]" asp-route-pagina="@(Model.Pagina + 1)">Siguiente</a>
+}

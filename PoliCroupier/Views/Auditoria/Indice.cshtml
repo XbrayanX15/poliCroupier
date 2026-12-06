@@ -1,0 +1,32 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.EventoAuditoria>
+@{ Layout = "_Panel"; ViewData["Title"] = "Auditoría"; var responsables = (IReadOnlyDictionary<string, string>)ViewData["ResponsablesAuditoria"]!; }
+    <partial name="_EncabezadoAdministrativo" model='("Auditoría", "Consulta el historial de eventos y sus cambios registrados.", "revision")' />
+    <form class="panel-filtros" method="get">
+        <label>Código de acción <input name="accion" type="number" min="1" max="999" value="@ViewData["Accion"]"></label>
+        <button class="boton-panel">Filtrar</button>
+    </form>
+    @if (Model.Count == 0)
+    {
+        <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("▤", "Sin eventos para mostrar", "Prueba otro código de acción o limpia el filtro.", "Auditoria", "Indice", "Limpiar filtros")' />
+    }
+    else
+    {
+        <div class="panel-tabla"><table>
+            <thead><tr><th scope="col">Evento</th><th scope="col">Acción</th><th scope="col">Responsable</th><th scope="col">Fecha UTC</th><th scope="col">Entidad relacionada</th></tr></thead>
+            <tbody>
+            @foreach (var evento in Model)
+            {
+                <tr>
+                    <td><a asp-action="Detalle" asp-route-id="@evento.EventoAuditoriaId">@evento.EventoAuditoriaId</a></td>
+                    <td><span class="admin-chip">Código @evento.AccionCodigo</span></td>
+                    <td>@(evento.ActorUsuarioId is string actor ? responsables.GetValueOrDefault(actor) ?? actor : "Sistema")</td>
+                    <td>@evento.OcurridoEn.ToString("yyyy-MM-dd HH:mm:ss.fff")</td><td>@(evento.OperacionAfectadaId is int operacion ? $"Operación #{operacion}" : evento.PublicacionAfectadaId is int publicacion ? $"Publicación #{publicacion}" : evento.ReporteAfectadoId is int reporte ? $"Reporte #{reporte}" : evento.SancionAfectadaId is int sancion ? $"Sanción #{sancion}" : evento.UsuarioAfectadoId is not null ? "Cuenta" : "Ver detalle")</td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+    @if (ViewData["Siguiente"] is int siguiente)
+    {
+        <a class="ui-pagina" asp-route-antesDe="@siguiente" asp-route-accion="@ViewData["Accion"]">Página siguiente</a>
+    }

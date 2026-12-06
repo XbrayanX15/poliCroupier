@@ -1,0 +1,204 @@
+﻿@using System.Globalization
+@model PoliCroupier.Controladores.RevisionesDelVendedor
+@{
+    Layout = "_Cuenta";
+    ViewData["Title"] = "Mis artículos en revisión";
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    string Fecha(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona)
+        .ToString("d MMM yyyy · HH:mm", cultura);
+    string Dinero(decimal importe) => importe.ToString("C2", cultura) + " MXN";
+    var filtros = new (string? Estado, string Texto)[]
+    {
+        (null, "Todos"), ("pendiente", "Pendientes"), ("aprobado", "Aprobados"), ("rechazado", "Rechazados")
+    };
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/mis-articulos.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/foto-correccion.js" asp-append-version="true" defer></script>
+}
+<section class="mis-articulos">
+    <header class="mis-articulos-banner">
+        <h1>Mis artículos en revisión</h1>
+        <p>Consulta el estado y seguimiento de tus publicaciones</p>
+        <img src="~/img/revision-portapapeles.svg" alt="" asp-append-version="true">
+    </header>
+
+    @if (TempData["Error"] is string error)
+    {
+        <p class="ui-aviso ui-aviso--alerta" role="alert">@error</p>
+    }
+
+    <nav class="mis-articulos-filtros" aria-label="Filtrar por estado">
+        @foreach (var filtro in filtros)
+        {
+            var total = filtro.Estado is null ? Model.Totales.Values.Sum() : Model.Totales.GetValueOrDefault(filtro.Estado);
+            <a asp-action="Indice" asp-route-estado="@filtro.Estado" aria-current="@(Model.Estado == filtro.Estado ? "page" : null)">
+                @filtro.Texto <span>@total</span>
+            </a>
+        }
+    </nav>
+
+    @if (Model.Articulos.Count == 0)
+    {
+        <partial name="_EstadoVacio" model='new PoliCroupier.Presentacion.EstadoVacio("◇",
+            Model.Estado is null ? "Aún no tienes artículos en revisión" : "No hay artículos con este estado",
+            Model.Estado is null ? "Cuando envíes un artículo, podrás seguir su revisión aquí." : "Elige otro filtro para consultar tus publicaciones.",
+            Model.Estado is null ? "Mercado" : "RevisionComercial", Model.Estado is null ? "Actividad" : "Indice",
+            Model.Estado is null ? "Volver a Mi actividad" : "Ver todos los artículos")' />
+    }
+
+    @foreach (var ficha in Model.Articulos)
+    {
+        var r = ficha.Revision;
+        var articulo = ficha.Articulo;
+        var pendiente = r.RevisadaEn is null;
+        var aprobado = !pendiente && r.Autenticado == true && r.ValuacionAceptada == true
+            && (ficha.Subasta is null || r.SubastaValidada == true);
+        var color = pendiente ? "pendiente" : aprobado ? "aprobado" : "rechazado";
+        var estado = pendiente ? "Pendiente" : aprobado ? "Aprobado" : "Rechazado";
+        var anteriores = Model.Historial[articulo.ArticuloId].Where(x => x.RevisionComercialId < r.RevisionComercialId).ToList();
+
+        <article class="mis-articulos-tarjeta">
+            <div class="mis-articulos-foto">
+                <partial name="_FotoArticulo" model='(articulo.Imagen, Url.Action("Foto", new { id = articulo.ArticuloId }), "Fotografía de " + articulo.Publicacion.Titulo)' />
+            </div>
+            <div class="mis-articulos-cuerpo">
+                <div class="mis-articulos-cabecera">
+                    <span class="mercado-etiqueta">@(ficha.Subasta is null ? "Venta directa" : "Subasta")</span>
+                    <span class="mis-articulos-estado @color">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>
+                            @if (pendiente) { <path d="M12 7v5l3 2"/> }
+                            else if (aprobado) { <path d="m8 12 3 3 5-6"/> }
+                            else { <path d="m9 9 6 6m0-6-6 6"/> }
+                        </svg>
+                        @estado
+                    </span>
+                </div>
+                <h2>@articulo.Publicacion.Titulo</h2>
+                <p class="mis-articulos-categoria">@articulo.Categoria.Nombre@(articulo.Anio is short anio ? $" · {anio}" : "")</p>
+                <p class="mis-articulos-descripcion">@articulo.Publicacion.Descripcion</p>
+                <div class="mis-articulos-pie">
+                    <dl class="mis-articulos-datos">
+                        <div>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></svg>
+                            <div><dt>Precio propuesto</dt><dd class="mis-articulos-precio">@Dinero(r.ValorPropuesto)</dd></div>
+                        </div>
+                        <div>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h5"/></svg>
+                            <div><dt>Folio de revisión</dt><dd>#@r.RevisionComercialId</dd></div>
+                        </div>
+                        <div>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg>
+                            <div><dt>@(pendiente ? "Fecha de solicitud" : "Fecha de revisión")</dt><dd><time datetime="@(DateTime.SpecifyKind(r.RevisadaEn ?? r.PresentadaEn, DateTimeKind.Utc).ToString("o"))">@Fecha(r.RevisadaEn ?? r.PresentadaEn)</time></dd></div>
+                        </div>
+                    </dl>
+                    <details class="mis-articulos-detalles">
+                        <summary>Ver detalles<span aria-hidden="true"></span></summary>
+                        <div class="mis-articulos-resolucion">
+                            @if (!pendiente)
+                            {
+                                <section class="mis-articulos-bloque">
+                                    <h3>Solicitud</h3>
+                                    <dl class="mis-articulos-cuadricula">
+                                        <partial name="_DatoRevision" model='("revision", "Presentada el", Fecha(r.PresentadaEn))' />
+                                    </dl>
+                                </section>
+                            }
+                            @if (ficha.Subasta is { } subasta)
+                            {
+                                var tipo = subasta.ModalidadSubasta switch { 1 => "Inglesa", 2 => "Holandesa (escenario)", 3 => "Precio reservado (escenario)", 4 => "Compra inmediata (escenario)", _ => "Sin especificar" };
+                                var duracion = (subasta.CierraEn - subasta.AbreEn).TotalHours.ToString("0.##", cultura) + " h";
+                                <section class="mis-articulos-bloque">
+                                    <h3>Condiciones comerciales</h3>
+                                    <dl class="mis-articulos-cuadricula">
+                                        <partial name="_DatoRevision" model='("mazo", "Tipo de subasta", tipo)' />
+                                        <partial name="_DatoRevision" model='("etiqueta", "Incremento mínimo", Dinero(subasta.IncrementoMinimo))' />
+                                        <partial name="_DatoRevision" model='("actividad", "Duración", duracion)' />
+                                    </dl>
+                                </section>
+                            }
+                            <section class="mis-articulos-bloque mis-articulos-decision">
+                                <h3>Resolución</h3>
+                                @if (pendiente)
+                                {
+                                    <p>La decisión y su justificación aparecerán cuando se resuelva la solicitud.</p>
+                                }
+                                else
+                                {
+                                    <dl class="mis-articulos-cuadricula">
+                                        <partial name="_DatoRevision" model='("identidad", "Autenticación", r.Autenticado == true ? "Favorable" : "Desfavorable")' />
+                                        <partial name="_DatoRevision" model='("etiqueta", "Valuación", r.ValuacionAceptada == true ? "Favorable" : "Desfavorable")' />
+                                        @if (r.SubastaValidada is bool validada)
+                                        {
+                                            <partial name="_DatoRevision" model='("mazo", "Condiciones de subasta", validada ? "Aprobadas" : "Rechazadas")' />
+                                        }
+                                        @if (r.ValorEstimado is decimal estimado)
+                                        {
+                                            <partial name="_DatoRevision" model='("bolsa", "Valor estimado", Dinero(estimado))' />
+                                        }
+                                    </dl>
+                                    @if (!string.IsNullOrWhiteSpace(r.Justificacion))
+                                    {
+                                        <div class="mis-articulos-justificacion">
+                                            <strong>Justificación de la decisión</strong>
+                                            <p>@r.Justificacion</p>
+                                        </div>
+                                    }
+                                }
+                            </section>
+                            @if (anteriores.Count > 0)
+                            {
+                                <h3>Revisiones anteriores</h3>
+                                <ul>
+                                    @foreach (var anterior in anteriores)
+                                    {
+                                        <li>Folio #@anterior.RevisionComercialId · @Fecha(anterior.PresentadaEn) · @Dinero(anterior.ValorPropuesto).
+                                            @if (!string.IsNullOrWhiteSpace(anterior.Justificacion))
+                                            {
+                                                <span>@anterior.Justificacion</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            @if (!pendiente && (ficha.Subasta is null || articulo.RevisionRequerida))
+                            {
+                                <form class="mercado-formulario" asp-action="Corregir" asp-route-id="@articulo.ArticuloId" method="post" enctype="multipart/form-data">
+                                    <label>Descripción <textarea name="descripcion" maxlength="2000" required>@articulo.Publicacion.Descripcion</textarea></label>
+                                    <label>Valor ficticio <input name="importe" type="number" min=".01" step=".01" required value="@ficha.Revision.ValorPropuesto.ToString(CultureInfo.InvariantCulture)"></label>
+                                    @if (articulo.RevisionRequerida)
+                                    {
+                                        <div data-foto-correccion>
+                                            <label>Fotografía nueva (opcional) <input type="file" name="imagen" accept=".jpg,.jpeg,.png"></label>
+                                            <small>JPG o PNG de hasta 5 MB. Si no eliges un archivo, se conserva la fotografía anterior.</small>
+                                            <img hidden alt="Vista previa de la fotografía nueva" class="mis-articulos-foto-correccion">
+                                        </div>
+                                    }
+                                    <button class="boton-primario">Enviar corrección</button>
+                                </form>
+                            }
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </article>
+    }
+
+    @if (Model.Paginas > 1)
+    {
+        <nav class="mis-articulos-filtros mis-articulos-paginas" aria-label="Paginación">
+            @if (Model.Pagina > 1)
+            {
+                <a asp-action="Indice" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina - 1)">Anterior</a>
+            }
+            <span>Página @Model.Pagina de @Model.Paginas</span>
+            @if (Model.Pagina < Model.Paginas)
+            {
+                <a asp-action="Indice" asp-route-estado="@Model.Estado" asp-route-pagina="@(Model.Pagina + 1)">Siguiente</a>
+            }
+        </nav>
+    }
+</section>

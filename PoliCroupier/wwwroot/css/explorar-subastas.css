@@ -1,0 +1,69 @@
+﻿.subastas-explorar { min-height:inherit;background:linear-gradient(140deg,#f8fcfc,#edf8f8 75%,#f8fcfc); }
+.subastas-ancho { width:min(100% - clamp(2rem,5vw,5.2rem),96rem);margin-inline:auto; }
+.subastas-banner {
+    position:relative;isolation:isolate;overflow:hidden;min-height:7.8rem;display:grid;align-items:center;
+    background:linear-gradient(110deg,#f1f9f9 5%,#e8f5f6 48%,#c9e4e8);
+}
+.subastas-banner::after {
+    content:"";position:absolute;z-index:-2;inset:0 0 0 49%;pointer-events:none;
+    background:url("../img/portada-curvas.svg") right bottom / 100% 100% no-repeat;
+}
+.subastas-banner img {
+    position:absolute;z-index:-1;right:6%;top:-58%;height:240%;width:min(30%,28rem);
+    object-fit:contain;transform:rotate(-9deg);pointer-events:none;
+}
+.subastas-explorar .subastas-banner h1 { margin:0;color:var(--color-titulo);font:700 clamp(1.85rem,3vw,2.85rem)/1.08 Arial,Helvetica,sans-serif;letter-spacing:-.04em; }
+.subastas-banner h1 span { color:var(--color-principal); }
+.subastas-banner .subastas-ancho { padding-block:1.1rem; }
+.subastas-banner p { margin:.42rem 0 0;color:var(--color-titulo);font-size:clamp(.92rem,1.33vw,1.22rem); }
+.subastas-distribucion { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,4fr);gap:clamp(.85rem,1.5vw,1.4rem);align-items:start;padding:1.05rem 0 1.5rem; }
+.subastas-filtros { display:grid;gap:.85rem;min-width:0;padding:clamp(.8rem,1.45vw,1.35rem);background:linear-gradient(140deg,#edf7f7,#e3f2f3);border-radius:var(--radio-escritorio); }
+.subastas-filtros-cabecera { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.45rem .65rem; }
+.subastas-explorar .subastas-filtros h2 { font-size:1.34rem;margin:0; }
+.subastas-filtros-cabecera a { color:#086b72;font-weight:700;text-decoration:none; }
+.subastas-filtros-cabecera a:is(:hover,:focus-visible) { text-decoration:underline; }
+.subastas-busqueda { display:grid;gap:.35rem;font-weight:700;color:var(--color-titulo); }
+.subastas-busqueda input { min-width:0;width:100%;padding:.55rem;border:1px solid #bbd1d5;border-radius:.55rem;background:#f8fcfc;font:inherit;font-weight:400; }
+.subastas-categorias { min-width:0;margin:0;padding:0;border:0; }
+.subastas-categorias legend { width:100%;margin-bottom:.4rem;padding:.7rem 0 0;border-top:1px solid #cfe5e7;font-weight:700;color:var(--color-titulo); }
+.subastas-categorias label { display:flex;align-items:center;gap:.42rem;min-height:1.8rem;padding:.23rem .32rem;border-radius:.48rem;cursor:pointer; }
+.subastas-categorias label:has(:checked) { background:#cae9eb; }
+.subastas-categorias label:hover { background:#d8edef; }
+.subastas-categorias input { margin:0;accent-color:var(--color-principal); }
+.subastas-filtros .boton-primario { margin-top:.2rem; }
+.subastas-resultados { min-width:0; }
+.subastas-explorar .subastas-resultados h2 { margin:.6rem 0 1rem;font-size:1.15rem; }
+.subastas-cuadricula { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.65rem,1.35vw,1.28rem); }
+.subastas-tarjeta {
+    display:flex;flex-direction:column;overflow:hidden;min-width:0;border:1px solid #d9e9eb;
+    border-radius:var(--radio-escritorio);background:#f8fcfc;box-shadow:0 3px 7px #254d6012;
+}
+.subastas-foto { display:block;position:relative;overflow:hidden;border-radius:calc(var(--radio-escritorio) - 2px);background:var(--color-superficie); }
+.subastas-foto :is(img,.mercado-foto) { display:block;width:100%;aspect-ratio:1.6;object-fit:contain;background-color:var(--color-superficie); }
+.subastas-categoria {
+    position:absolute;inset:.48rem auto auto .48rem;max-width:calc(100% - .96rem);padding:.23rem .55rem;
+    border-radius:.55rem;background:#124e5a;color:#fff;font-size:.75rem;font-weight:700;overflow-wrap:anywhere;
+}
+.subastas-tarjeta-texto { display:flex;flex:1;flex-direction:column;gap:.22rem;min-width:0;padding:.6rem .9rem .85rem; }
+.subastas-tarjeta h3 { margin:0;font:700 clamp(.96rem,1.18vw,1.16rem)/1.15 Arial,Helvetica,sans-serif;overflow-wrap:anywhere; }
+.subastas-tarjeta h3 a { color:var(--color-titulo);text-decoration:none; }
+.subastas-tarjeta h3 a:is(:hover,:focus-visible) { text-decoration:underline; }
+.subastas-vendedor,.subastas-estado { display:flex;align-items:center;gap:.32rem;flex-wrap:wrap;margin:0;color:var(--color-secundario); }
+.subastas-icono { width:1rem;height:1rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round; }
+.subastas-reputacion { white-space:nowrap; }
+.subastas-reputacion span { color:#B67C13; }
+.subastas-precio { display:block;margin-top:auto;color:#254D60;font-size:clamp(1.03rem,1.43vw,1.47rem); }
+@media(max-width:1150px) { .subastas-cuadricula { grid-template-columns:repeat(3,minmax(0,1fr)); } .subastas-distribucion { grid-template-columns:minmax(10rem,1fr) minmax(0,3.8fr); } }
+@media(max-width:920px) { .subastas-cuadricula { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:760px) {
+    .subastas-ancho { width:calc(100% - 1.5rem); }
+    .subastas-banner { min-height:6rem; }
+    .subastas-banner .subastas-ancho { position:relative;padding-right:25%; }
+    .subastas-banner img { right:-5%;top:-25%;height:165%;width:40%;opacity:.78; }
+    .subastas-explorar .pc-catalogo-movil { margin:.65rem 0 0; }
+    .subastas-distribucion { grid-template-columns:minmax(0,1fr);padding-top:.7rem; }
+    .subastas-filtros { padding:.8rem;gap:.55rem; }
+    .subastas-categorias { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.35rem; }
+    .subastas-tarjeta-texto { padding:.55rem; }
+    .subastas-explorar .subastas-resultados h2 { margin-top:.2rem; }
+}

@@ -1,0 +1,56 @@
+﻿@model PoliCroupier.Presentacion.DetalleSupervision
+@{
+    Layout = "_Panel";
+    var ficha = Model.Calificacion;
+    ViewData["Title"] = $"Calificación #{ficha.Id}";
+}
+@section Estilos { <link rel="stylesheet" href="~/css/supervision-reputacion.css" asp-append-version="true"> }
+<section class="mercado-seccion reputacion-trabajo supervision">
+    <partial name="_EncabezadoAdministrativo" model='($"Calificación #{ficha.Id}", "Consulta la valoración original, su contexto y los casos a los que tienes acceso.", "estrella")' />
+    <p><a class="ui-secundario" asp-action="Indice" asp-all-route-data="@Model.Filtros.Rutas(Model.Filtros.Pagina)">Volver a calificaciones y reseñas</a></p>
+    <div class="supervision-detalle">
+        <article class="reputacion-expediente">
+            <header><div><h2>Valoración original</h2><p>@ficha.FechaLocal · Ciudad de México</p></div><partial name="_Valoracion" model="ficha" /></header>
+            <div class="supervision-contexto">
+                <partial name="_Persona" model='(ficha.Evaluador, "Evaluador")' />
+                <partial name="_Persona" model='(ficha.Evaluado, "Evaluado")' />
+            </div>
+            <h3>Reseña original</h3>
+            @if (ficha.Resena is string resena) { <blockquote class="supervision-texto">@resena</blockquote> }
+            else { <p>Esta calificación no tiene reseña.</p> }
+            @if (ficha.ResenaId is not null)
+            {
+                <h3>Respuesta del vendedor</h3>
+                @if (Model.Respuesta is string respuesta) { <blockquote class="supervision-texto">@respuesta</blockquote> }
+                else { <p>No hay una respuesta registrada.</p> }
+            }
+        </article>
+        <aside>
+            <section class="reputacion-expediente">
+                <h2>Operación asociada</h2>
+                <dl class="reputacion-datos">
+                    <div><dt>Folio</dt><dd>@ficha.FolioOperacion</dd></div>
+                    <div><dt>Tipo</dt><dd>@ficha.Tipo</dd></div>
+                    @if (ficha.Articulo is not null) { <div><dt>Artículo</dt><dd>@ficha.Articulo</dd></div> }
+                </dl>
+            </section>
+            <section class="reputacion-expediente">
+                <h2>Casos relacionados</h2>
+                @if (Model.Reportes.Count == 0 && Model.Controversia is null)
+                {
+                    <p>No hay casos relacionados disponibles para tu cuenta.</p>
+                }
+                <div class="reputacion-acciones">
+                    @foreach (var id in Model.Reportes)
+                    {
+                        <a class="ui-secundario" asp-controller="Reportes" asp-action="Detalle" asp-route-id="@id">Reporte #@id</a>
+                    }
+                    @if (Model.Controversia is int controversia)
+                    {
+                        <a class="ui-secundario" asp-controller="Controversias" asp-action="Indice" asp-route-bandeja="true" asp-route-caso="@controversia" asp-fragment="@($"controversia-{controversia}")">Controversia #@controversia</a>
+                    }
+                </div>
+            </section>
+        </aside>
+    </div>
+</section>

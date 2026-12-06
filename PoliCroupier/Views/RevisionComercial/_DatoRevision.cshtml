@@ -1,0 +1,5 @@
+﻿@model (string Icono, string Etiqueta, string Valor)
+<div class="mis-articulos-dato">
+    <partial name="_IconoCuenta" model="Model.Icono" />
+    <div><dt>@Model.Etiqueta</dt><dd>@Model.Valor</dd></div>
+</div>

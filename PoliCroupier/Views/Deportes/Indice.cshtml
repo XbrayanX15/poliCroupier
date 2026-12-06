@@ -1,0 +1,178 @@
+﻿@model IReadOnlyList<PoliCroupier.Dominio.EventoDeportivoSimulado>
+@using PoliCroupier.Controladores
+@using PoliCroupier.Dominio
+@using System.Globalization
+@{
+    var administracion = User.IsInRole("Administrador") && Context.Request.Query["administracion"] == "true";
+    Layout = administracion ? "_Panel" : "_Mercado";
+    ViewData["Title"] = "Deportes";
+    var pagina = (int)ViewData["Pagina"]!;
+    var deporte = ViewData["Deporte"];
+    var ficha = ViewData["Ficha"] as FichaDeportiva;
+    var cuotas = (ILookup<int, OpcionPronostico>)ViewData["Cuotas"]!;
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+    var ahora = DateTime.UtcNow;
+    DateTime FechaLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona);
+    string Nombre(byte valor) => valor switch { 1 => "Fútbol", 2 => "Básquetbol", _ => "Tenis" };
+    string Icono(byte valor) => valor switch { 1 => "futbol", 2 => "basquet", _ => "tenis" };
+}
+@section Estilos {
+    <link rel="stylesheet" href="~/css/apuestas.css" asp-append-version="true">
+}
+@if (administracion)
+{
+    <partial name="_EncabezadoAdministrativo" model='("Encuentros deportivos", "Consulta cuotas, fechas y resultados de los encuentros simulados.", "trofeo")' />
+    <div class="admin-barra">
+        <form class="panel-filtros" asp-action="Indice" method="get">
+            <input type="hidden" name="administracion" value="true">
+            <label>Deporte
+                <select name="deporte">
+                    <option value="">Todos los deportes</option>
+                    @foreach (var opcion in new byte[] { 1, 2, 3 })
+                    {
+                        <option value="@opcion" selected="@Equals(deporte, opcion)">@Nombre(opcion)</option>
+                    }
+                </select>
+            </label>
+            <button class="boton-primario">Filtrar</button>
+        </form>
+        <a class="ui-secundario" asp-action="Nuevo">Programar encuentro simulado</a>
+    </div>
+    <p class="admin-resumen-cifras"><strong>@ViewData["TotalEventos"]</strong><span>Encuentros encontrados</span></p>
+    @if (Model.Count == 0) { <p class="ui-vacio">No hay encuentros con este filtro.</p> }
+    else
+    {
+        <div class="admin-tarjetas admin-eventos">
+            @foreach (var evento in Model)
+            {
+                <article class="panel-bloque">
+                    <header class="admin-fila-titulo">
+                        <span class="admin-icono"><partial name="_IconoApuestas" model="Icono(evento.Deporte)" /></span>
+                        <h2>@evento.Local vs. @evento.Visitante</h2>
+                        <span class="admin-chip @(evento.Resultado is not null ? "admin-positivo" : evento.CierraEn > ahora ? "admin-pendiente" : "")">@(evento.Resultado is not null ? "Finalizado" : evento.CierraEn > ahora ? "Admite pronósticos" : "Pronósticos cerrados")</span>
+                    </header>
+                    <p>@Nombre(evento.Deporte) · @FechaLocal(evento.ComienzaEn).ToString("d MMM yyyy · HH:mm", cultura)</p>
+                    <ul class="admin-cuotas">
+                        @foreach (var cuota in cuotas[evento.EventoDeportivoId])
+                        { <li><span>@cuota.Etiqueta</span> <strong>@cuota.Cuota.ToString("0.00", cultura)</strong></li> }
+                    </ul>
+                    <a class="ui-secundario" asp-action="Detalle" asp-route-id="@evento.EventoDeportivoId" asp-route-administracion="true">Gestionar encuentro</a>
+                </article>
+            }
+        </div>
+    }
+    @if (pagina > 1) { <a class="ui-pagina" asp-route-administracion="true" asp-route-pagina="@(pagina - 1)" asp-route-deporte="@deporte">Anterior</a> }
+    @if (ViewData["Siguiente"] is true) { <a class="ui-pagina" asp-route-administracion="true" asp-route-pagina="@(pagina + 1)" asp-route-deporte="@deporte">Siguiente</a> }
+}
+else
+{
+<section class="apuestas-pagina">
+    <header class="apuestas-banner">
+        <div class="apuestas-banner-texto">
+            <p class="apuestas-ceja">Experiencia simulada</p>
+            <h1>Apuestas simuladas<span>.</span></h1>
+            <p>Participa en eventos deportivos sin utilizar dinero real.</p>
+            <ul class="apuestas-beneficios">
+                <li><partial name="_IconoApuestas" model='"fichas"' />Sin dinero real</li>
+                <li><partial name="_IconoApuestas" model='"calendario"' />Eventos variados</li>
+                <li><partial name="_IconoApuestas" model='"objetivo"' />Solo para práctica</li>
+                <li><partial name="_IconoApuestas" model='"info"' />Experiencia simulada</li>
+            </ul>
+        </div>
+        <img src="~/img/apuestas-deportes.png" alt="" asp-append-version="true">
+    </header>
+    <div class="apuestas-distribucion">
+        <div>
+            <nav class="apuestas-pestanas" aria-label="Apuestas simuladas">
+                <a asp-action="Indice" asp-route-deporte="@deporte" aria-current="page">Calendario de eventos</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Operaciones" asp-action="Indice" asp-route-ambito="personal" asp-route-tipo="3">Mis apuestas</a>
+                }
+            </nav>
+            <section class="apuestas-listado" aria-labelledby="titulo-eventos">
+                <header class="apuestas-listado-cabecera">
+                    <h2 id="titulo-eventos">Encuentros (@ViewData["TotalEventos"])</h2>
+                    <form method="get" asp-action="Indice" class="apuestas-filtro">
+                        <label for="filtro-deporte" class="visually-hidden">Deporte</label>
+                        <select id="filtro-deporte" name="deporte">
+                            <option value="">Todos los deportes</option>
+                            <option value="1" selected="@Equals(deporte, (byte)1)">Fútbol</option>
+                            <option value="2" selected="@Equals(deporte, (byte)2)">Básquetbol</option>
+                            <option value="3" selected="@Equals(deporte, (byte)3)">Tenis</option>
+                        </select>
+                        <button type="submit" class="ui-secundario">Filtrar</button>
+                    </form>
+                </header>
+                @if (User.IsInRole("Administrador"))
+                {
+                    <p><a asp-action="Nuevo">Programar encuentro simulado</a></p>
+                }
+                @if (Model.Count == 0)
+                {
+                    <p>No hay encuentros en esta página. <a asp-action="Indice">Ver el calendario completo</a></p>
+                }
+                @foreach (var evento in Model)
+                {
+                    var fecha = FechaLocal(evento.ComienzaEn);
+                    var seleccionado = ficha?.Evento.EventoDeportivoId == evento.EventoDeportivoId;
+                    <article class="apuestas-fila @(seleccionado ? "apuestas-fila-activa" : "")">
+                        <time datetime="@(DateTime.SpecifyKind(evento.ComienzaEn, DateTimeKind.Utc).ToString("o"))">@fecha.ToString("d MMM", cultura)<span>@fecha.ToString("HH:mm")</span></time>
+                        <span class="apuestas-disciplina"><partial name="_IconoApuestas" model="Icono(evento.Deporte)" /></span>
+                        <div class="apuestas-equipo">
+                            <span class="apuestas-etiqueta">@Nombre(evento.Deporte)</span>
+                            <h3><a asp-action="Detalle" asp-route-id="@evento.EventoDeportivoId">@evento.Local vs. @evento.Visitante</a></h3>
+                            <small>@(evento.Resultado is not null ? "Finalizado" : evento.CierraEn > ahora ? "Admite pronósticos" : "Pronósticos cerrados")</small>
+                        </div>
+                        <ul class="apuestas-cuotas" aria-label="Cuotas simuladas">
+                            @foreach (var opcion in cuotas[evento.EventoDeportivoId].OrderBy(o => o.NumeroOpcion == 3 ? 1 : o.NumeroOpcion == 2 ? 2 : 0))
+                            {
+                                <li title="@opcion.Etiqueta"><span aria-hidden="true">@(opcion.NumeroOpcion == 3 ? "X" : opcion.NumeroOpcion.ToString()) · </span><span class="visually-hidden">@opcion.Etiqueta </span>@opcion.Cuota.ToString("0.00", cultura)</li>
+                            }
+                        </ul>
+                        <a class="apuestas-elegir" asp-action="Indice" asp-route-deporte="@deporte" asp-route-pagina="@pagina" asp-route-eventoSeleccionado="@evento.EventoDeportivoId" asp-fragment="participacion" aria-current="@(seleccionado ? "true" : null)" aria-label="Mostrar @evento.Local vs. @evento.Visitante en el panel de participación"><partial name="_IconoApuestas" model='"flecha"' /></a>
+                    </article>
+                }
+                @if (pagina > 1 || ViewData["Siguiente"] is true)
+                {
+                    <nav class="apuestas-paginacion" aria-label="Páginas de encuentros">
+                        @if (pagina > 1) { <a class="ui-pagina" asp-route-pagina="@(pagina - 1)" asp-route-deporte="@deporte">Anterior</a> }
+                        @if (ViewData["Siguiente"] is true) { <a class="ui-pagina" asp-route-pagina="@(pagina + 1)" asp-route-deporte="@deporte">Siguiente</a> }
+                    </nav>
+                }
+            </section>
+        </div>
+        <aside class="apuestas-panel" id="participacion" aria-labelledby="titulo-participacion">
+            <header><partial name="_IconoApuestas" model='"objetivo"' /><div><h2 id="titulo-participacion">Tu participación simulada</h2><p>Consulta el encuentro y selecciona tu pronóstico cuando esté disponible.</p></div></header>
+            @if (ficha is not null)
+            {
+                var evento = ficha.Evento;
+                <div class="apuestas-seleccion">
+                    <span class="apuestas-disciplina"><partial name="_IconoApuestas" model="Icono(evento.Deporte)" /></span>
+                    <div><small>@Nombre(evento.Deporte) · Simulado</small><h3>@evento.Local vs. @evento.Visitante</h3><small>@FechaLocal(evento.ComienzaEn).ToString("d MMM · HH:mm", cultura)</small></div>
+                </div>
+                @if (evento.Resultado is byte resultado)
+                {
+                    <p>Resultado <strong>@ficha.Opciones.Single(o => o.NumeroOpcion == resultado).Etiqueta</strong></p>
+                }
+                else if (evento.CierraEn <= ahora)
+                {
+                    <p>El plazo de pronósticos ha terminado.</p>
+                }
+                else if (User.Identity?.IsAuthenticated == true && !ficha.PuedePronosticar && ficha.Propio is null && (!User.IsInRole("Comprador") || ViewData["Verificado"] is true))
+                {
+                    <p>Tu cuenta no puede registrar un pronóstico en este momento.</p>
+                }
+                <partial name="_ParticipacionDeportiva" model="ficha" />
+                <p><a asp-action="Detalle" asp-route-id="@evento.EventoDeportivoId">Ver detalle del encuentro</a></p>
+            }
+            else
+            {
+                <p>Los datos del encuentro aparecerán aquí cuando haya eventos en el listado.</p>
+            }
+            <p class="apuestas-aclaracion"><partial name="_IconoApuestas" model='"info"' /> No se utiliza dinero real.</p>
+        </aside>
+    </div>
+</section>
+}
