@@ -9,12 +9,12 @@ namespace PoliCroupier.Persistencia;
 
 internal static class PrimerAdministrador
 {
-    private const string BaseDemostracion = "PoliCroupier_Demostracion";
+    private const string BasePoliCroupier = "PoliCroupier";
 
     public static async Task<int> EjecutarAsync(IServiceProvider servicios, bool desarrollo, string conexion)
     {
-        if (!desarrollo || !EsDemostracion(new SqlConnectionStringBuilder(conexion).InitialCatalog))
-            return Rechazar("El comando requiere Development y el catálogo PoliCroupier_Demostracion.");
+        if (!desarrollo || !EsBasePoliCroupier(new SqlConnectionStringBuilder(conexion).InitialCatalog))
+            return Rechazar("El comando requiere Development y el catálogo PoliCroupier.");
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
             return Rechazar("Ejecuta el comando directamente en una terminal interactiva.");
 
@@ -25,8 +25,8 @@ internal static class PrimerAdministrador
         await contexto.Database.OpenConnectionAsync();
         await using var comprobarBase = contexto.Database.GetDbConnection().CreateCommand();
         comprobarBase.CommandText = "SELECT DB_NAME();";
-        if (!EsDemostracion(await comprobarBase.ExecuteScalarAsync() as string))
-            return Rechazar("La base de datos de la conexión activa no es la de demostración.");
+        if (!EsBasePoliCroupier(await comprobarBase.ExecuteScalarAsync() as string))
+            return Rechazar("La conexión activa no apunta a la base PoliCroupier.");
 
         var rol = await roles.FindByNameAsync(InicializacionRoles.Administrador);
         if (rol is null || !await roles.RoleExistsAsync(InicializacionRoles.UsuarioRegistrado))
@@ -65,7 +65,7 @@ internal static class PrimerAdministrador
         {
             UserName = $"admin-demo-{Guid.NewGuid():N}",
             Email = correo,
-            NombreVisible = "Administrador de demostración",
+            NombreVisible = "Administrador de Poli Croupier",
             EstadoCuenta = 1,
             EstadoVerificacion = 0,
             LockoutEnabled = true
@@ -83,8 +83,8 @@ internal static class PrimerAdministrador
         return 0;
     }
 
-    private static bool EsDemostracion(string? baseDatos) =>
-        string.Equals(baseDatos, BaseDemostracion, StringComparison.OrdinalIgnoreCase);
+    private static bool EsBasePoliCroupier(string? baseDatos) =>
+        string.Equals(baseDatos, BasePoliCroupier, StringComparison.OrdinalIgnoreCase);
 
     private static string? LeerContrasena()
     {

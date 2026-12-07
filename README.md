@@ -1,12 +1,12 @@
-﻿# Poli Croupier — casi Final
+﻿# Poli Croupier
 
-Aplicación académica de comercio, subastas y pronósticos deportivos simulados con moderación y reputación. La app usa ASP.NET Core MVC, .NET 10, Entity Framework Core y SQL Server. La suite de integración vive en `PruebasPoliCroupier`.
+Aplicación académica de comercio, subastas y pronósticos deportivos simulados con moderación y reputación. Utiliza ASP.NET Core MVC, .NET 10, Entity Framework Core y SQL Server.
 
-## Preparar una instalación local
+## Instalación y ejecución local
 
-1. Instala el SDK de .NET 10 y configura una instancia de SQL Server.
-2. Define `ConnectionStrings:PoliCroupier` en Secretos de usuario o mediante `ConnectionStrings__PoliCroupier`. Usa una base local independiente para desarrollo.
-3. Configura en Secretos de usuario `Gmail:Correo` y `Gmail:ContrasenaAplicacion` para el envío de códigos. Configura `Acceso:VersionClave` y la clave Base64 correspondiente, por ejemplo `Acceso:Claves:1` si seleccionaste la versión 1. Genera una clave aleatoria de al menos 32 bytes.
+1. Instala el SDK de .NET 10 y SQL Server Express. Restaura el respaldo autorizado en el catálogo `PoliCroupier` si necesitas recuperar una instalación poblada. Conserva la base existente si ya contiene los datos requeridos.
+2. Configura `ConnectionStrings:PoliCroupier` en Secretos de usuario o mediante la variable `ConnectionStrings__PoliCroupier`. Ejemplo para una instancia local: `Server=.\SQLEXPRESS;Database=PoliCroupier;Integrated Security=True;Encrypt=True;TrustServerCertificate=True`. En un servidor con certificado confiable, valida el certificado.
+3. Conserva los valores vigentes de `Gmail:Correo`, `Gmail:ContrasenaAplicacion`, `Acceso:VersionClave` y `Acceso:Claves:<versión>` en Secretos de usuario. En una instalación nueva, utiliza una clave HMAC aleatoria de al menos 32 bytes codificada en Base64. Configura `Evidencias:Directorio` e `Identidad:Directorio` si el almacén privado utiliza rutas distintas a las predeterminadas en `%LOCALAPPDATA%\PoliCroupier`.
 4. Desde la raíz, ejecuta en PowerShell:
 
 ```powershell
@@ -14,18 +14,11 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 dotnet dev-certs https --trust
 dotnet tool restore
 dotnet build PoliCroupier
-dotnet tool run dotnet-ef -- database update --project PoliCroupier
-dotnet run --project PoliCroupier -- --urls https://localhost:7245
+dotnet run --project PoliCroupier --no-build -- --urls https://localhost:7245
 ```
 
-Abre [Poli Croupier](https://localhost:7245/). La migración usa la conexión configurada. Si quieres preparar un catálogo ficticio en una base local dedicada, ejecuta la aplicación con el argumento `--preparar-mercado`. El inicializador individual `--crear-primer-administrador` exige el catálogo `PoliCroupier_Demostracion`.
+Abre [Poli Croupier](https://localhost:7245/). En una instalación nueva, antes de iniciar, comprueba el destino y aplica las migraciones con `dotnet tool run dotnet-ef -- database update --project PoliCroupier`. Si ya restauraste la base poblada, verifica primero su historial de migraciones. El comando `--crear-primer-administrador` requiere Development y el catálogo `PoliCroupier`. Utilízalo únicamente para inicializar una instalación sin administrador.
 
-## Pruebas
+## Recuperación
 
-La suite requiere una base SQL Server separada llamada `PoliCroupier_Pruebas`. Configura la conexión en `ConnectionStrings__PruebasPoliCroupier` para la sesión y ejecuta:
-
-```powershell
-dotnet run --project PruebasPoliCroupier -- --ejecutar
-```
-
-La suite aplica migraciones y genera registros ficticios en esa base de pruebas.
+La recuperación requiere el respaldo de SQL Server, los adjuntos y documentos del almacén privado y la configuración de seguridad autorizada. Mantén esos recursos fuera del repositorio.
